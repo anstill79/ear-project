@@ -63,6 +63,22 @@ class NavBar extends HTMLElement {
           letter-spacing: 0.01em;
         }
 
+        .page-title {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .back-btn {
+          flex: none;
+        }
+
+        .actions {
+          flex: none;
+          margin-left: auto;
+        }
+
         ::slotted([slot="page-title"]) {
           font-size: 0.8rem;
           font-weight: 400;
@@ -71,7 +87,7 @@ class NavBar extends HTMLElement {
         }
       </style>
 
-      <nav>
+      <nav part="nav">
         <button class="back-btn" id="back-btn">
           <svg class="back-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
@@ -79,6 +95,7 @@ class NavBar extends HTMLElement {
           Back
         </button>
         <span class="page-title"><slot name="page-title"></slot></span>
+        <span class="actions"><slot name="actions"></slot></span>
       </nav>
     `;
 

@@ -2,6 +2,7 @@ const FREQS = ["five", "one", "two", "four"];
 const FREQ_IDS = { five: "500Hz", one: "1kHz", two: "2kHz", four: "4kHz" };
 const DEFAULTS = { five: 55, one: 60, two: 60, four: 60 };
 const LS_KEY = "customNorms";
+const LS_CHOICE_KEY = "normsChoice"; // "custom" | "default": the set last loaded
 
 // ── localStorage helpers ──────────────────────────────────────────────────────
 
@@ -14,6 +15,11 @@ function saveNormsToLocalStorage(norms) {
 function loadNormsFromLocalStorage() {
   const raw = localStorage.getItem(LS_KEY);
   return raw ? JSON.parse(raw) : null;
+}
+
+/** Remember which set the user last chose to load. */
+function saveNormsChoice(choice) {
+  localStorage.setItem(LS_CHOICE_KEY, choice);
 }
 
 // ── UI helpers ────────────────────────────────────────────────────────────────
@@ -42,6 +48,20 @@ function resetButtonLabels() {
   document.getElementById("load_default").innerText = "Load";
 }
 
+/** Show a message inside the norms modal (replaces alert()). */
+function setNormsStatus(message, isError = false) {
+  const el = document.getElementById("norms_status");
+  el.textContent = message;
+  el.classList.toggle("is-error", isError);
+}
+
+/** Mark the Custom Norms button while saved custom norms are in use. */
+function setCustomActive(active) {
+  const btn = document.getElementById("normsButton");
+  btn.classList.toggle("custom-active", active);
+  btn.title = active ? "Custom norms in use" : "";
+}
+
 // ── Public functions ──────────────────────────────────────────────────────────
 
 /**
@@ -60,7 +80,8 @@ function saveNewNorms() {
     (i) => i.value.trim() !== "" && Number.isInteger(Number(i.value))
   );
 
-  if (!isValid) return alert("Please enter whole-number values for all frequencies.");
+  if (!isValid)
+    return setNormsStatus("Enter whole-number values for all four frequencies.", true);
 
   const newNorms = {
     five: Number(inputs[0].value),
@@ -72,7 +93,7 @@ function saveNewNorms() {
   saveNormsToLocalStorage(newNorms);
   updateCustomNormDisplay(newNorms);
   inputs.forEach((i) => (i.value = ""));
-  alert("Custom norms saved!");
+  setNormsStatus("Saved on this device. Click Load to use them now.");
 }
 
 /**
@@ -81,9 +102,13 @@ function saveNewNorms() {
  */
 function loadCustomNorms() {
   const saved = loadNormsFromLocalStorage();
-  if (!saved) return alert("No custom norms saved yet. Enter values and click Save first.");
+  if (!saved)
+    return setNormsStatus("No custom norms saved yet. Enter values and click Save first.", true);
 
   setNormInputs(saved);
+  saveNormsChoice("custom");
+  setCustomActive(true);
+  setNormsStatus("");
   resetButtonLabels();
   document.getElementById("load_custom").innerText = "✅";
   document.getElementById("custom_norms_modal").hidePopover();
@@ -95,6 +120,9 @@ function loadCustomNorms() {
  */
 function loadDefaultNorms() {
   setNormInputs(DEFAULTS);
+  saveNormsChoice("default");
+  setCustomActive(false);
+  setNormsStatus("");
   resetButtonLabels();
   document.getElementById("load_default").innerText = "✅";
   document.getElementById("custom_norms_modal").hidePopover();
@@ -102,8 +130,25 @@ function loadDefaultNorms() {
 
 // ── Initialisation ────────────────────────────────────────────────────────────
 
-// Populate the display row with any previously saved norms on page load.
-updateCustomNormDisplay(loadNormsFromLocalStorage());
+// Populate the display row with any previously saved norms on page load, and
+// start from whichever set was loaded last time. Saved custom norms are used
+// unless the user went back to the app defaults.
+const savedNorms = loadNormsFromLocalStorage();
+updateCustomNormDisplay(savedNorms);
+const useCustom =
+  Boolean(savedNorms) && localStorage.getItem(LS_CHOICE_KEY) !== "default";
+setNormInputs(useCustom ? savedNorms : DEFAULTS);
+setCustomActive(useCustom);
+
+// Hand-editing a Norm Shift value means the saved set is no longer what's shown.
+document.querySelectorAll("input.norm-input").forEach((input) => {
+  input.addEventListener("input", () => setCustomActive(false));
+});
+
+["500 Hz", "1 kHz", "2 kHz", "4 kHz"].forEach((f, i) => {
+  const id = ["newNorm500", "newNorm1k", "newNorm2k", "newNorm4k"][i];
+  document.getElementById(id).setAttribute("aria-label", `New norm ${f}`);
+});
 
 // Wire up modal buttons.
 document.getElementById("saveNormsButton").addEventListener("click", saveNewNorms);

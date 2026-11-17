@@ -10,43 +10,53 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <nav-bar
-      ><span slot="page-title"
-        >Sensorineural Acuity Level (masking dilemma)</span
-      ></nav-bar
-    >
+    <nav-bar>
+      <span slot="page-title"
+        ><strong>SAL</strong
+        ><span class="title-long">
+          &middot; Sensorineural Acuity Level (masking dilemma)</span
+        ></span
+      >
+      <div slot="actions" class="tiny-flex">
+        <button
+          popovertarget="help_text_modal"
+          id="helpButton"
+          class="btn header-btn"
+        >
+          Help
+        </button>
+        <button
+          popovertarget="custom_norms_modal"
+          id="normsButton"
+          class="btn header-btn"
+        >
+          Custom Norms
+        </button>
+      </div>
+    </nav-bar>
     <div class="container">
-      <header>
-        <div class="tiny-flex">
-          <button
-            popovertarget="help_text_modal"
-            id="helpButton"
-            class="btn header-btn"
-          >
-            Help
-          </button>
-          <button
-            popovertarget="custom_norms_modal"
-            id="normsButton"
-            class="btn header-btn"
-          >
-            Custom Norms
-          </button>
-          <a
-            href="https://ear-project.netlify.app/sal/sal"
-            class="btn header-btn legacy-link"
-            >SAL v1</a
-          >
-        </div>
-      </header>
-
+      <div class="workspace">
+        <details class="quick-steps" id="quickSteps" open>
+          <summary>Quick steps</summary>
+          <ol>
+            <li>
+              Test air conduction as usual, no masking &rarr;
+              <strong>Initial AC</strong>.
+            </li>
+            <li>
+              Bone oscillator on the forehead, narrow-band noise at the
+              audiometer's maximum bone-conduction output.
+            </li>
+            <li>
+              Re-test air conduction with the noise on &rarr;
+              <strong>Masked AC</strong>. The estimated bone conduction and
+              chart fill in.
+            </li>
+          </ol>
+        </details>
       <div class="main-layout">
-        <div class="card" style="border-left: 4px solid var(--right-ear)">
-          <h3
-            style="color: var(--right-ear); padding-left: 4px; margin-top: 0px"
-          >
-            Right Ear
-          </h3>
+        <div class="card ear-card" data-ear="right">
+          <h3><svg class="ear-symbol" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /></svg>Right Ear</h3>
           <table>
             <thead>
               <tr>
@@ -138,7 +148,7 @@
                   <input
                     type="number"
                     id="nr500Hz" class="norm-input"
-                    value="50"
+                    value="55"
                     step="5"
                     oninput="updateChart(event)"
                   />
@@ -180,14 +190,11 @@
               </tr>
             </tbody>
           </table>
+          <ul class="ear-notes" data-ear-notes="r" aria-live="polite" hidden></ul>
         </div>
 
-        <div class="card" style="border-left: 4px solid var(--left-ear)">
-          <h3
-            style="color: var(--left-ear); padding-left: 4px; margin-top: 0px"
-          >
-            Left Ear
-          </h3>
+        <div class="card ear-card" data-ear="left">
+          <h3><svg class="ear-symbol" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" /></svg>Left Ear</h3>
           <table>
             <thead>
               <tr>
@@ -279,7 +286,7 @@
                   <input
                     type="number"
                     id="nl500Hz" class="norm-input"
-                    value="50"
+                    value="55"
                     step="5"
                     oninput="updateChart(event)"
                   />
@@ -306,7 +313,7 @@
                   <input
                     type="number"
                     id="nl4kHz" class="norm-input"
-                    value="50"
+                    value="60"
                     step="5"
                     oninput="updateChart(event)"
                   />
@@ -321,11 +328,14 @@
               </tr>
             </tbody>
           </table>
+          <ul class="ear-notes" data-ear-notes="l" aria-live="polite" hidden></ul>
         </div>
       </div>
 
       <div class="chart-wrapper card">
-        <canvas id="salChart"></canvas>
+        <div class="chart-box"><canvas id="salChart"></canvas></div>
+      </div>
+      <div class="chart-controls">
         <label class="chart-toggle">
           <input
             type="checkbox"
@@ -335,7 +345,15 @@
           />
           Show Unmasked AC &rarr; Est. SAL BC link
         </label>
+        <button type="button" id="clearButton" class="btn header-btn clear-btn">
+          Clear entries
+        </button>
       </div>
+      </div>
+      <p class="page-footer">
+        Previous version:
+        <a href="https://ear-project.netlify.app/sal/sal">SAL v1</a>
+      </p>
     </div>
     <div id="custom_norms_modal" popover>
       <div id="custom_norms_content" class="norms-container">
@@ -380,6 +398,7 @@
             </tr>
           </tbody>
         </table>
+        <p id="norms_status" class="norms-status" role="status"></p>
       </div>
     </div>
 
@@ -468,16 +487,17 @@
             shifted the AC threshold.
           </li>
           <li>
-            A thin dashed line (toggle it with the checkbox above the chart)
+            A thin dashed line (toggle it with the checkbox under the chart)
             connects the Initial AC symbol straight down/up to the Est. SAL BC
             bracket, so you can see at a glance how close &mdash; or how far
             &mdash; the estimated bone score landed from where you started.
           </li>
         </ul>
         <p>
-          Hover over any "Est. SAL BC" result to see warnings if a value looks
-          off (for example, if the masked threshold came back <em>better</em>
-          than the unmasked one, which shouldn't normally happen).
+If a value looks off (for example, if the masked threshold came back
+          <em>better</em> than the unmasked one, which shouldn't normally
+          happen), the result turns orange and the reason is listed under that
+          ear's table.
         </p>
 
         <h3>Why does the calculation work this way?</h3>
@@ -489,11 +509,12 @@
           noise is applied at the forehead &mdash; that's the "Norm Shift"
           value in the table. If your patient's actual shift (Masked AC minus
           Initial AC) is close to that normal shift, it suggests little or no
-          conductive component. If the shift is smaller than normal, it
-          suggests a conductive loss, and the app estimates the bone-conduction
-          threshold as: <code>Norm Shift &minus; (Masked AC &minus; Initial AC)</code>,
-          subtracted from the normative value, and displayed as the
-          "Est. SAL BC" result.
+          conductive component. If the shift is smaller than normal, the
+          difference is the estimated bone-conduction threshold:
+          <code>Est. SAL BC = Norm Shift &minus; (Masked AC &minus; Initial AC)</code>.
+          For example, with a norm shift of 60 and thresholds of 70 unmasked
+          and 90 masked, the shift is 20, so the estimated bone-conduction
+          threshold is 60 &minus; 20 = 40&nbsp;dB.
         </p>
 
         <h3>Should I use the built-in norms or my own?</h3>
@@ -520,7 +541,10 @@
         <p>
           Click the Custom Norms button, enter your data, and click Save. The
           norms are saved only on the computer you're currently using &mdash;
-          this app does not send or sync any data remotely.
+          this app does not send or sync any data remotely. The page
+          reopens with whichever set you loaded last (custom or app defaults)
+          on the same device; the Custom Norms button shows a dot while custom
+          norms are in use.
         </p>
 
         <h3>
@@ -538,8 +562,22 @@
         <div class="research">
           <h3>Research &amp; Links</h3>
           <ul>
-            <li><a href="#">Jerger Tillman</a></li>
-            <li><a href="#">Chaplin Miyamoto</a></li>
+            <li>
+              <a
+                href="https://jamanetwork.com/journals/jamaotolaryngology/article-abstract/598870"
+                target="_blank"
+                rel="noopener"
+                >Jerger &amp; Tillman</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://europepmc.org/article/med/6881307"
+                target="_blank"
+                rel="noopener"
+                >Chaplin &amp; Miyamoto</a
+              >
+            </li>
           </ul>
           <img
             src="../simple_explanation_table_Chaplin.png"

@@ -5,9 +5,13 @@ const ctx = document.getElementById("salChart").getContext("2d");
 // todo: send this to J Hall and get feedback and see if adding the ability to enter unmasked BC would be helpful and how it should be handled.
 
 // Clinical Visual Parameters
-const bcOffset = 12;
-const acOffset = 20;
-const pathOffset = 35;
+const BC_OFFSET = 12;
+const AC_OFFSET = 20;
+const PATH_OFFSET = 35;
+// Fixed axis box sizes so CSS can compute the plot area exactly
+const AXIS_W = 40; // y-axis labels
+const AXIS_H = 34; // x-axis labels
+const PAD_RIGHT = 18;
 let hoveredData = null;
 let showUnmaskedToBCLink = true;
 
@@ -20,6 +24,14 @@ const salPlugin = {
     } = chart;
     ctx.save();
     ctx.lineWidth = 2;
+
+    // On narrow charts, pull the symbols in toward their frequency line so
+    // one frequency's left-ear marks don't run into the next one's right-ear marks
+    const octavePx = x.getPixelForValue("1kHz") - x.getPixelForValue("500Hz");
+    const k = Math.min(1, octavePx / 90);
+    const bcOffset = BC_OFFSET * k;
+    const acOffset = AC_OFFSET * k;
+    const pathOffset = PATH_OFFSET * k;
 
     chart.data.datasets.forEach((dataset) => {
       const isRight = dataset.label.includes("Right");
@@ -84,17 +96,18 @@ const salPlugin = {
         if (dataset.isBC) {
           const xBC = xCenter + bcOffset * sign;
           const s = 8;
+          const w = s * k; // bracket arm length
           ctx.beginPath();
           if (isRight) {
-            ctx.moveTo(xBC + s, yPos - s);
+            ctx.moveTo(xBC + w, yPos - s);
             ctx.lineTo(xBC, yPos - s);
             ctx.lineTo(xBC, yPos + s);
-            ctx.lineTo(xBC + s, yPos + s);
+            ctx.lineTo(xBC + w, yPos + s);
           } else {
-            ctx.moveTo(xBC - s, yPos - s);
+            ctx.moveTo(xBC - w, yPos - s);
             ctx.lineTo(xBC, yPos - s);
             ctx.lineTo(xBC, yPos + s);
-            ctx.lineTo(xBC - s, yPos + s);
+            ctx.lineTo(xBC - w, yPos + s);
           }
           ctx.stroke();
         }
@@ -180,8 +193,12 @@ const chart = new Chart(ctx, {
   },
   options: {
     responsive: true,
-    maintainAspectRatio: true,
-    aspectRatio: 2,
+    // Size comes from .chart-box in styles.css, which holds the plot area at
+    // the audiogram convention of 20 dB per octave. The fixed axis sizes
+    // (AXIS_W, AXIS_H, PAD_RIGHT) feed --axis-w / --axis-h there.
+    maintainAspectRatio: false,
+    // Room for the left-ear symbols drawn to the right of the 4 kHz line
+    layout: { padding: { top: 0, right: PAD_RIGHT } },
     interaction: { mode: "nearest", intersect: false },
     onHover: (event, elements) => {
       if (elements.length > 0) {
@@ -217,8 +234,14 @@ const chart = new Chart(ctx, {
           padding: 10,
         },
         offset: true,
+        afterFit: (axis) => {
+          axis.height = AXIS_H;
+        },
       },
       y: {
+        afterFit: (axis) => {
+          axis.width = AXIS_W;
+        },
         reverse: true,
         min: -10,
         max: 120,
@@ -287,10 +310,17 @@ const chart = new Chart(ctx, {
 
 // ==================   Main function
 
+// Valid entry range (matches the chart's y axis)
+const DB_MIN = -10;
+const DB_MAX = 120;
+const inRange = (v) => v >= DB_MIN && v <= DB_MAX;
+const onStep = (v) => v % 5 === 0;
+
 function updateChart() {
   const ears = ["r", "l"];
   const freqs = ["500Hz", "1kHz", "2kHz", "4kHz"];
   let d = { rAC: [], rBC: [], lAC: [], lBC: [] };
+  const notes = { r: [], l: [] };
 
   ears.forEach((ear) => {
     freqs.forEach((f) => {
@@ -299,10 +329,33 @@ function updateChart() {
       const res = document.getElementById(`res${ear}${f}`);
       const ac = parseFloat(acIn.value);
       const mac = parseFloat(macIn.value);
-      const norm =
-        parseFloat(document.getElementById(`n${ear}${f}`).value) || 0;
+      const normIn = document.getElementById(`n${ear}${f}`);
+      const norm = parseFloat(normIn.value) || 0;
 
-      if (!isNaN(ac) && !isNaN(mac)) {
+      // Anything outside what an audiometer can produce is a typo: flag it
+      // and leave it out of the calculation and the chart.
+      // Thresholds must also be in 5 dB steps. Norm shifts are exempt: they
+      // are averages across subjects and need not land on a 5.
+      const acBad = !isNaN(ac) && !(inRange(ac) && onStep(ac));
+      const macBad = !isNaN(mac) && !(inRange(mac) && onStep(mac));
+      const normBad = !inRange(norm);
+      acIn.classList.toggle("input-error", acBad);
+      normIn.classList.toggle("input-error", normBad);
+
+      if (acBad || macBad || normBad) {
+        res.innerText = "-";
+        res.dataset.warnings = "[]";
+        res.classList.remove("input-error");
+        macIn.classList.toggle("input-error", macBad);
+        notes[ear].push({
+          freq: f,
+          warnings: [
+            normBad || [ac, mac].some((v) => !isNaN(v) && !inRange(v))
+              ? `⚠️ Not calculated: values must be between ${DB_MIN} and ${DB_MAX} dB.`
+              : "⚠️ Not calculated: thresholds must be in 5 dB steps.",
+          ],
+        });
+      } else if (!isNaN(ac) && !isNaN(mac)) {
         const estBC = norm - (mac - ac);
         const warnings = [];
 
@@ -345,15 +398,92 @@ function updateChart() {
 
         // Apply visual error state to input
         macIn.classList.toggle("input-error", mac < ac);
+        notes[ear].push({ freq: f, warnings });
+      } else {
+        // Incomplete pair: no result for this frequency
+        res.innerText = "-";
+        res.dataset.warnings = "[]";
+        res.classList.remove("input-error");
+        macIn.classList.remove("input-error");
       }
     });
   });
+  renderEarNotes(notes);
   chart.data.datasets[0].data = d.rAC;
   chart.data.datasets[1].data = d.rBC;
   chart.data.datasets[2].data = d.lAC;
   chart.data.datasets[3].data = d.lBC;
   chart.update();
 }
+
+// List each ear's warnings under its table, one line per message with the
+// frequencies it applies to (hover is not available on touch screens)
+function renderEarNotes(notes) {
+  for (const ear of ["r", "l"]) {
+    const list = document.querySelector(`[data-ear-notes="${ear}"]`);
+    const byMessage = new Map();
+    notes[ear].forEach(({ freq, warnings }) => {
+      warnings.forEach((w) => {
+        const text = w.replace(/\s+/g, " ");
+        if (!byMessage.has(text)) byMessage.set(text, []);
+        byMessage.get(text).push(freq);
+      });
+    });
+    list.replaceChildren(
+      ...[...byMessage].map(([text, freqs]) => {
+        const li = document.createElement("li");
+        const where = document.createElement("span");
+        where.className = "ear-notes-freqs";
+        where.textContent = freqs.join(", ");
+        li.append(text + " ", where);
+        return li;
+      }),
+    );
+    list.hidden = byMessage.size === 0;
+  }
+}
+
+// Start over for the next patient: thresholds only, norms are kept
+function clearEntries() {
+  document
+    .querySelectorAll('input[id^="ac"], input[id^="mac"]')
+    .forEach((input) => {
+      input.value = "";
+      input.classList.remove("auto-filled", "user-edited", "input-error");
+    });
+  updateChart();
+  document.getElementById("acr500Hz").focus();
+}
+document.getElementById("clearButton").addEventListener("click", clearEntries);
+
+// Screen-reader names for the grid inputs
+const ROW_NAMES = { ac: "Initial AC", mac: "Masked AC", n: "Norm shift" };
+document.querySelectorAll(".ear-card input").forEach((input) => {
+  const m = input.id.match(/^(ac|mac|n)([rl])(.+)$/);
+  if (!m) return;
+  const ear = m[2] === "r" ? "Right ear" : "Left ear";
+  input.setAttribute("aria-label", `${ear} ${ROW_NAMES[m[1]]} ${m[3]}`);
+});
+
+// Remember whether the quick steps were collapsed
+const quickSteps = document.getElementById("quickSteps");
+try {
+  if (localStorage.getItem("salQuickStepsClosed") === "1") quickSteps.open = false;
+} catch {}
+quickSteps.addEventListener("toggle", () => {
+  try {
+    localStorage.setItem("salQuickStepsClosed", quickSteps.open ? "0" : "1");
+  } catch {}
+});
+
+// Desktop: keep the chart as tall as the two ear cards (see --chart-cap)
+const earCards = document.querySelector(".main-layout");
+new ResizeObserver(() => {
+  earCards.parentElement.style.setProperty(
+    "--cards-h",
+    `${Math.round(earCards.getBoundingClientRect().height)}px`,
+  );
+}).observe(earCards);
 
 function toggleUnmaskedToBCLink(checked) {
   showUnmaskedToBCLink = checked;
@@ -385,10 +515,29 @@ document.querySelectorAll('input[id^="mac"]').forEach((input) => {
 // Select all text-based inputs
 const allInputs = document.querySelectorAll('input[type="number"]');
 
+// Entering a field selects its whole value, so typing replaces it rather than
+// adding digits to what is already there. The click or tap that gives focus
+// would otherwise drop a cursor and undo the selection, so that one is
+// swallowed; a second click in the focused field places the cursor as normal.
 allInputs.forEach((input) => {
+  let justFocused = false;
   input.addEventListener("focus", () => {
+    justFocused = true;
     input.select();
+    // iOS Safari applies its own cursor after the focus event
+    setTimeout(() => {
+      if (document.activeElement === input) input.select();
+    }, 0);
   });
+  input.addEventListener("mouseup", (e) => {
+    if (justFocused) e.preventDefault();
+    justFocused = false;
+  });
+  ["blur", "keydown"].forEach((type) =>
+    input.addEventListener(type, () => {
+      justFocused = false;
+    }),
+  );
 });
 
 // Warnings popover on hover for Est. SAL BC result cells
