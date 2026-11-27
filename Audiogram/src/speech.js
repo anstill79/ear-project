@@ -124,16 +124,27 @@ function aidedRow(ear) {
   ]);
   const list = el("select", { class: "sp-meta", "data-field": "list" }, [blankOption()]);
   const scoreBox = score(ear, "%", "score", { min: "-10", max: "100" });
+  // Opens Speech Tests at this row's test and list (see speechTests.js)
+  const launch = el("button", {
+    type: "button",
+    class: "sp-row-launch no-print",
+    title: "Score or edit this list in Speech Tests",
+    "aria-label": "Score or edit in Speech Tests",
+    text: "\u2197",
+  });
   test.addEventListener("change", () => {
     const t = MSTB_TESTS[test.value];
     list.replaceChildren(blankOption(), ...(t ? t.lists.map((l) => option(l)) : []));
     scoreBox.querySelector(".sp-unit").textContent = t ? t.unit : "%";
+    // Speech Tests scores AzBio and CNC, not BKB-SIN
+    launch.hidden = test.value === "BKB";
   });
   return el("div", { class: "sp-row sp-row-aided" }, [
     test,
     list,
     scoreBox,
     meta("level", { min: "0", max: "100" }),
+    launch,
     removeButton(),
   ]);
 }
@@ -296,6 +307,28 @@ function readRows(kind, ear) {
       [...row.querySelectorAll("[data-field]")].map((f) => [f.dataset.field, f.value])
     )
   );
+}
+
+/**
+ * Fill an aided (MSTB) row from another tool (SpeechTests): test is an
+ * MSTB_TESTS key. Fills `row` if given, else the block's first empty row,
+ * else a new one; the level is left as it was. A list the test's menu
+ * doesn't have (e.g. from the full AzBio set) is added to it.
+ */
+export function addAidedRow(ear, { test, list = "", score }, row = null) {
+  const block = blocks("aided", ear);
+  row ??=
+    [...block.querySelectorAll(".sp-row")].find((r) => !rowHasData(r)) ?? addRow(block);
+  const testSelect = row.querySelector('[data-field="test"]');
+  testSelect.value = test;
+  testSelect.dispatchEvent(new Event("change"));
+  const listSelect = row.querySelector('[data-field="list"]');
+  if (list && ![...listSelect.options].some((o) => o.value === list)) {
+    listSelect.append(option(list));
+  }
+  listSelect.value = list;
+  row.querySelector('[data-field="score"]').value = score;
+  return row;
 }
 
 export function getSpeechSummary(ear) {

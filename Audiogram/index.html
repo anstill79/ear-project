@@ -116,10 +116,10 @@
           </div>
           <div class="control-inline">
             <label class="control-label" for="secondary_data">Secondary</label>
-            <select id="secondary_data" class="command-select">
+            <select id="secondary_data" class="pill-select" autocomplete="off">
+              <option selected>None</option>
               <option>Prev. Results</option>
               <option>Other Ear</option>
-              <option>None</option>
             </select>
           </div>
           <div class="control-inline">
@@ -137,34 +137,32 @@
             </div>
           </div>
         </div>
-        <div class="top-controls-stack">
-          <div class="top-controls-container-item">
-            <button id="print" class="top-controls-button">Print</button>
-            <button
-              id="save_pdf"
-              class="top-controls-button"
-              title="Opens the print dialog. Choose Save as PDF as the destination"
-            >
-              Save PDF
-            </button>
-            <button
-              id="command_palette"
-              class="button_T"
-              popovertarget="command_modal"
-            >
-              Controls
-            </button>
-          </div>
-          <div class="top-controls-container-item">
-            <button id="copy_data" class="top-controls-button">Copy Data</button>
-            <button
-              id="copy_json"
-              class="top-controls-button small-button"
-              title="Copy the raw data as JSON for use in another system"
-            >
-              JSON
-            </button>
-          </div>
+        <div class="top-controls-actions">
+          <button id="print" class="top-controls-button">Print</button>
+          <button
+            id="save_pdf"
+            class="top-controls-button"
+            title="Opens the print dialog. Choose Save as PDF as the destination"
+          >
+            Save PDF
+          </button>
+          <button
+            id="command_palette"
+            class="top-controls-button"
+            popovertarget="command_modal"
+          >
+            Controls
+          </button>
+          <button id="copy_data" class="top-controls-button top-controls-wide">
+            Copy Data
+          </button>
+          <button
+            id="copy_json"
+            class="top-controls-button"
+            title="Copy the raw data as JSON for use in another system"
+          >
+            JSON
+          </button>
         </div>
       </div>
 
@@ -222,6 +220,14 @@
               aria-expanded="false"
             >
               Masking
+            </button>
+            <button
+              type="button"
+              id="sal_button"
+              class="button-row-summary tool-launch"
+              title="Open SAL (sensorineural acuity level) with this audiogram's unmasked AC; its estimated BC is added as masked BC"
+            >
+              SAL
             </button>
             <button
               type="button"
@@ -799,6 +805,16 @@
               <td class="legend-label legend-static">High avg (3k&ndash;8k)</td>
               <td id="band_high_R">--</td>
               <td id="band_high_L">--</td>
+            </tr>
+            <tr id="salLegend" style="display: none">
+              <td
+                class="legend-label legend-static"
+                title="Masked BC at these frequencies is the sensorineural acuity level (SAL) estimate, not measured BC"
+              >
+                BC est. by SAL
+              </td>
+              <td id="sal_R">--</td>
+              <td id="sal_L">--</td>
             </tr>
             <tr id="previousLegend" style="display: none">
               <td

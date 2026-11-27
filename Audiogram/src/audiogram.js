@@ -39,6 +39,10 @@ import { initPen, setPen } from "./pen.js";
 
 import { countAudibleDots } from "./speechDots.js";
 
+import { initSal, refreshSalLegend, salLabel } from "./sal.js";
+
+import { initSpeechTests } from "./speechTests.js";
+
 import {
   initMaskingAssistant,
   refreshMaskingAssistant,
@@ -89,6 +93,7 @@ function copyData() {
     ];
     return lines.length ? lines.join("\n      ") : "Word Recognition: Not available";
   };
+  const sal = (ear) => (salLabel(ear) ? `\n      BC estimated by SAL: ${salLabel(ear)}` : "");
 
   // Band averages go in only while they're shown
   const bands = (ear) => {
@@ -99,11 +104,11 @@ function copyData() {
   const ptaTitle = `PTA (${PTA_CHOICES[ptaChoice].label})`;
 
   const resultt = `Right Ear:
-      ${ptaTitle}: ${pta(audiogramData.PTA_R)}${bands("R")}
+      ${ptaTitle}: ${pta(audiogramData.PTA_R)}${bands("R")}${sal("R")}
       ${speech("R")}
 
 Left Ear:
-      ${ptaTitle}: ${pta(audiogramData.PTA_L)}${bands("L")}
+      ${ptaTitle}: ${pta(audiogramData.PTA_L)}${bands("L")}${sal("L")}
       ${speech("L")}`;
   copyToClipboard(copy_data, resultt);
 }
@@ -265,6 +270,8 @@ initSpeech();
 initWrChart();
 initPatient();
 initPen();
+initSal(setBCThresholds);
+initSpeechTests();
 
 // Save PDF is the print dialog: browsers offer Save as PDF as a destination
 document.getElementById("print").addEventListener("click", () => window.print());
@@ -658,12 +665,33 @@ function moveIt(freqIndex, dB, ear) {
   updateCharts();
   annotatePTA();
 }
+// Write BC thresholds from another tool (SAL) in one go, without the
+// transducer toggle: points are [{ ear: "R" | "L", hz, dB, masked }].
+// Like a click on the chart, a threshold replaces a no response there.
+function setBCThresholds(points) {
+  if (legendHidden.BC) toggleLegendCategory("BC");
+  for (const { ear, hz, dB, masked } of points) {
+    const i = FREQUENCIES.indexOf(hz);
+    // Extended high frequencies are air conduction only
+    if (i < 0 || i >= N_STANDARD) continue;
+    audiogramData[`thresh_NR_BC_${ear}`].splice(i, 1, null);
+    audiogramData[`pointSize_NR_BC_${ear}`].splice(i, 1, null);
+    audiogramData[`thresh_BC_${ear}`].splice(i, 1, dB);
+    const symbol = { R: masked ? BC_R_M : BC_R, L: masked ? BC_L_M : BC_L }[ear];
+    audiogramData[`symbols_BC_${ear}`].splice(i, 1, symbol);
+  }
+  refreshPTA();
+  updateCharts();
+  annotatePTA();
+}
+
 export function updateCharts() {
   syncEHF();
   refreshBarCharts();
   fillInSpeechDots();
   fillInBandAverages();
   refreshMaskingAssistant();
+  refreshSalLegend();
   myChart.update();
   myChart2.update();
   overlayChart.update();
@@ -1826,7 +1854,8 @@ function fillInLegendPrevDate() {
   ) {
     return;
   }
-  previousLegend.style.display = "table-row";
+  // The row shows only while the previous results are on the chart
+  if (secondary_data.value === "Prev. Results") previousLegend.style.display = "table-row";
   previous_dateContent.innerText = "Previous " + oldAudiogramData.DateOfTest;
 }
 

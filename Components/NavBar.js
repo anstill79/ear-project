@@ -99,6 +99,11 @@ class NavBar extends HTMLElement {
       </nav>
     `;
 
+    // Inside another page's tool dialog (see embed.js) the host closes it
+    const embedded =
+      window.parent !== window && new URLSearchParams(location.search).has("embed");
+    if (embedded) this.shadowRoot.getElementById("back-btn").hidden = true;
+
     this.shadowRoot.getElementById("back-btn").addEventListener("click", () => {
       if (history.length > 1) {
         history.back();

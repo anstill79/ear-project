@@ -85,6 +85,9 @@ export const audiogramData = {
   thresh_Aided_L: nulls(),
   thresh_NR_Aided_R: nulls(),
   thresh_NR_Aided_L: nulls(),
+  // BC estimated by SAL (see sal.js): the value SAL wrote at each slot
+  salBC_R: nulls(),
+  salBC_L: nulls(),
   interOctTested_AC_R: [1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1],
   interOctTested_AC_L: [1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1],
   interOctTested_Aided_R: [1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1],

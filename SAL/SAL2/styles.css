@@ -561,3 +561,27 @@ input.norm-input:focus {
 .norms-status.is-error {
   color: #c92a2a;
 }
+
+/* Opened from another page's tool dialog (?embed, see /Components/embed.js) */
+.send-btn[hidden] {
+  display: none;
+}
+.send-btn {
+  color: #fff;
+  background: #2c3e50;
+  border-color: #2c3e50;
+}
+.send-btn:hover {
+  background: #1e293b;
+  border-color: #1e293b;
+}
+.send-btn:disabled {
+  color: #94a3b8;
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  box-shadow: none;
+  cursor: default;
+}
+.embedded .page-footer {
+  display: none;
+}

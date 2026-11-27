@@ -524,6 +524,78 @@
         animation-duration: 0.25s;
         animation-timing-function: ease;
       }
+
+      /* Opened from the audiogram (?embed, see /Components/embed.js) */
+      .embedded body {
+        padding-bottom: 160px;
+      }
+      /* Name and date come from the audiogram (still filled in, for print) */
+      .embedded .test_conditions {
+        display: none;
+      }
+      .send-bar[hidden] {
+        display: none;
+      }
+      .send-bar {
+        position: fixed;
+        inset: auto 0 0 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        max-height: 40vh;
+        overflow-y: auto;
+        padding: 10px 16px;
+        background: #fff;
+        border-top: 2px solid #333;
+        box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.12);
+        font-size: 14px;
+      }
+      .send-bar-empty {
+        margin: 0;
+        color: #666;
+      }
+      .send-bar-lists {
+        flex: 1 1 320px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .send-bar-lists:empty {
+        display: none;
+      }
+      .send-bar-lists li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .send-bar-lists select {
+        font-family: inherit;
+        font-size: 13px;
+        padding: 2px 4px;
+      }
+      .send-btn {
+        margin-left: auto;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: bold;
+        padding: 6px 14px;
+        border: 2px solid #000;
+        border-radius: 6px;
+        background: #000;
+        color: #fff;
+        cursor: pointer;
+      }
+      .send-btn:disabled {
+        border-color: #ccc;
+        background: #f0f0f0;
+        color: #888;
+        cursor: default;
+      }
     </style>
     <div class="top">
       <h1 class="page-title">Speech Testing</h1>
@@ -1731,6 +1803,7 @@ CHILL|CH|I|LL`;
                 : "list list-no-poss";
           listEl.id = `${config.key}-list-${listIndex}`;
           listEl.dataset.listIndex = listIndex;
+          listEl.dataset.listName = list.name;
 
           const listHeading = document.createElement("div");
           listHeading.className = "list-heading";
@@ -2412,6 +2485,25 @@ CHILL|CH|I|LL`;
           navButton.classList.toggle("has-progress", hasProgress);
         }
         listEl.classList.toggle("no-print", !hasProgress);
+
+        // Totals for embed-speech.js, which sends them to the audiogram
+        const wholeTotal = config.possibleFromTestedOnly
+          ? testedCount
+          : textEls.length;
+        Object.assign(listEl.dataset, {
+          // Typed-in sentence scores count too (hasProgress misses them)
+          scored: testedCount > 0 ? "1" : "",
+          correct: score,
+          possible,
+          percent: pct,
+          tested: testedCount,
+          total: textEls.length,
+          wholeCorrect,
+          wholeTotal,
+          wholePercent:
+            wholeTotal === 0 ? 0 : Math.round((wholeCorrect / wholeTotal) * 100),
+        });
+        document.dispatchEvent(new CustomEvent("speech:updated"));
       }
 
       function resetScoresWithin(container, config) {
@@ -2548,5 +2640,13 @@ CHILL|CH|I|LL`;
         dateInput.classList.toggle("has-value", dateInput.value !== "");
       });
     </script>
+    <div id="send-bar" class="send-bar no-print" hidden>
+      <p class="send-bar-empty">Score a list to send it to the audiogram.</p>
+      <ul class="send-bar-lists"></ul>
+      <button type="button" id="send-btn" class="send-btn" disabled>
+        Send to audiogram
+      </button>
+    </div>
+    <script type="module" src="embed-speech.js"></script>
   </body>
 </html>

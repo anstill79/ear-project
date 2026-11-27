@@ -14,6 +14,8 @@ const AXIS_H = 34; // x-axis labels
 const PAD_RIGHT = 18;
 let hoveredData = null;
 let showUnmaskedToBCLink = true;
+// Latest calculated results by ear and frequency, read by embed-sal.js
+let salResults = { r: {}, l: {} };
 
 const salPlugin = {
   id: "salPlugin",
@@ -321,6 +323,7 @@ function updateChart() {
   const freqs = ["500Hz", "1kHz", "2kHz", "4kHz"];
   let d = { rAC: [], rBC: [], lAC: [], lBC: [] };
   const notes = { r: [], l: [] };
+  salResults = { r: {}, l: {} };
 
   ears.forEach((ear) => {
     freqs.forEach((f) => {
@@ -373,6 +376,13 @@ function updateChart() {
           warnings.push(
             "⚠️ Initial AC is very high; limits of equipment may not allow enough room to measure.",
           );
+        salResults[ear][f] = {
+          estBC,
+          ac,
+          mac,
+          norm,
+          warnings,
+        };
         res.innerText = estBC + " dB";
         res.dataset.warnings = JSON.stringify(warnings);
         if (warnings[0]) {
@@ -408,12 +418,24 @@ function updateChart() {
       }
     });
   });
-  renderEarNotes(notes);
+  scheduleEarNotes(notes);
   chart.data.datasets[0].data = d.rAC;
   chart.data.datasets[1].data = d.rBC;
   chart.data.datasets[2].data = d.lAC;
   chart.data.datasets[3].data = d.lBC;
   chart.update();
+  document.dispatchEvent(new CustomEvent("sal:updated"));
+}
+
+// The notes appear and disappear under the tables, which moves the page, so
+// they wait until typing pauses: the first digit of "45" isn't flagged as
+// out of range while the second is on its way. Results and the chart still
+// update on every keystroke.
+const EAR_NOTES_DELAY = 600;
+let earNotesTimer;
+function scheduleEarNotes(notes) {
+  clearTimeout(earNotesTimer);
+  earNotesTimer = setTimeout(() => renderEarNotes(notes), EAR_NOTES_DELAY);
 }
 
 // List each ear's warnings under its table, one line per message with the
