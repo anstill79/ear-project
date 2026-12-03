@@ -28,6 +28,8 @@ import {
   createOptionsOverlay,
   bigHz,
   hzWithEHF,
+  setStickyStrength,
+  STICKY_STRENGTHS,
 } from "./chartConfig_audiogram.js";
 
 import { initSpeech, updateSpeechPTA, getSpeechSummary } from "./speech.js";
@@ -804,22 +806,85 @@ shade_norm_off.addEventListener("click", toggleNormShade);
 function toggleNormShade() {
   shade_norm_on.removeAttribute("class");
   shade_norm_off.removeAttribute("class");
-  if (this.id === "shade_norm_off") {
-    myChart.config.options.plugins.annotation.annotations.normAdult.yMax = 0;
-    myChart2.config.options.plugins.annotation.annotations.normAdult.yMax = 0;
-    overlayChart.config.options.plugins.annotation.annotations.normAdult.yMax = 0;
-    shade_norm_on.classList.add("toggle-button-disabled");
-    shade_norm_off.classList.add("toggle-button-enabled");
-  }
-  if (this.id === "shade_norm_on") {
-    myChart.config.options.plugins.annotation.annotations.normAdult.yMax = 25;
-    myChart2.config.options.plugins.annotation.annotations.normAdult.yMax = 25;
-    overlayChart.config.options.plugins.annotation.annotations.normAdult.yMax = 25;
-    shade_norm_off.classList.add("toggle-button-disabled");
-    shade_norm_on.classList.add("toggle-button-enabled");
-  }
+  normShadeOn = this.id === "shade_norm_on";
+  shade_norm_on.classList.add(normShadeOn ? "toggle-button-enabled" : "toggle-button-disabled");
+  shade_norm_off.classList.add(normShadeOn ? "toggle-button-disabled" : "toggle-button-enabled");
+  applyNormalRange();
+}
+
+// Normal cutoff (Controls): where normal hearing ends. It sets the Normal
+// line, the bottom of the norm shading and the top of the loss shading.
+// The cutoff and the line are kept for the next visit.
+const NORMAL_CUTOFF_DEFAULT = 25;
+let normShadeOn = true;
+let normLineOn = false;
+let normalCutoff = NORMAL_CUTOFF_DEFAULT;
+try {
+  const saved = Number(localStorage.getItem("audiogramNormalCutoff"));
+  if (localStorage.getItem("audiogramNormalCutoff") !== null && validCutoff(saved)) normalCutoff = saved;
+  normLineOn = localStorage.getItem("audiogramNormalLine") === "on";
+} catch {}
+
+function validCutoff(value) {
+  return Number.isFinite(value) && value >= 0 && value <= 60 && value % 5 === 0;
+}
+
+function applyNormalRange() {
+  [myChart, myChart2, overlayChart].forEach((chart) => {
+    const { normAdult, normLine } = chart.options.plugins.annotation.annotations;
+    normAdult.yMax = normShadeOn ? normalCutoff : 0;
+    normLine.yMin = normLine.yMax = normalCutoff;
+    normLine.display = normLineOn;
+  });
+  // Loss shading fills AC thresholds below the cutoff; the overlay shares
+  // these datasets
+  shaders.loss_fill_on.target.value = normalCutoff;
+  shaders.loss_fill_off.target.value = normalCutoff;
+  [myChart, myChart2].forEach((chart) => (chart.config.data.datasets[0].fill.target.value = normalCutoff));
+  normal_cutoff.value = normalCutoff;
+  normLineOn_button.className = normLineOn ? "toggle-button-enabled" : "toggle-button-disabled";
+  normLineOff.className = normLineOn ? "toggle-button-disabled" : "toggle-button-enabled";
   updateCharts();
 }
+
+const normLineOn_button = document.getElementById("normLineOn");
+function setNormLine(on) {
+  normLineOn = on;
+  try {
+    localStorage.setItem("audiogramNormalLine", on ? "on" : "off");
+  } catch {}
+  applyNormalRange();
+}
+normLineOn_button.addEventListener("click", () => setNormLine(true));
+normLineOff.addEventListener("click", () => setNormLine(false));
+
+normal_cutoff.addEventListener("change", () => {
+  // Typed values snap to the 5 dB grid and stay in range
+  const value = Math.min(60, Math.max(0, Math.round(Number(normal_cutoff.value) / 5) * 5));
+  normalCutoff = Number.isFinite(value) ? value : NORMAL_CUTOFF_DEFAULT;
+  try {
+    localStorage.setItem("audiogramNormalCutoff", String(normalCutoff));
+  } catch {}
+  applyNormalRange();
+});
+
+// Sticky cursor strength (Controls), kept for the next visit. It works
+// through the crosshair, so it's unavailable while the crosshair is off.
+function setSticky(name) {
+  const strength = name in STICKY_STRENGTHS ? name : "off";
+  setStickyStrength(strength);
+  sticky_cursor.value = strength;
+  try {
+    localStorage.setItem("audiogramStickyCursor", strength);
+  } catch {}
+}
+sticky_cursor.addEventListener("change", () => setSticky(sticky_cursor.value));
+try {
+  setSticky(localStorage.getItem("audiogramStickyCursor") ?? "off");
+} catch {
+  setSticky("off");
+}
+
 crosshairOn.addEventListener("click", toggleCrosshair);
 crosshairOff.addEventListener("click", toggleCrosshair);
 function toggleCrosshair() {
@@ -835,6 +900,7 @@ function toggleCrosshair() {
     crosshairOn.classList.add("toggle-button-disabled");
     crosshairOff.classList.add("toggle-button-enabled");
     userPrefs.crosshairFlag = "off";
+    sticky_cursor.disabled = true;
   }
   if (this.id === "crosshairOn") {
     myChart.config.options.plugins.audiogramCrosshair = crosshairOptions.audioRight;
@@ -845,6 +911,7 @@ function toggleCrosshair() {
     crosshairOn.classList.add("toggle-button-enabled");
     crosshairOff.classList.add("toggle-button-disabled");
     userPrefs.crosshairFlag = "on";
+    sticky_cursor.disabled = false;
   }
   updateCharts();
 }
@@ -2051,6 +2118,7 @@ function onPageLoad() {
     if (localStorage.getItem("audiogramBandAverages") === "on") setBandAverages(true);
   } catch {}
   refreshMaskingAssistant();
+  applyNormalRange();
   toggleData(5);
   toggleData(6);
   fillInLegendPrevDate();
