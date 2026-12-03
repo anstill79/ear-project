@@ -71,7 +71,9 @@ Chart.register(CrosshairRemover);
 // Change charts under the audiograms (see refreshBarCharts). Both ears share
 // one comparison (current vs. previous, or unaided vs. aided) and one
 // breakdown (each frequency, low/mid/high, or PTA).
-const barState = { compare: null, chosenCompare: null, resolution: "full" };
+// aidedAvailable: whether the aided comparison was possible at the last
+// refresh, so the charts switch to it once, when it first becomes possible
+const barState = { compare: null, chosenCompare: null, resolution: "full", aidedAvailable: false };
 const aidedBenefit = {
   R: { full: Array(12).fill(null), lowMidHigh: [null, null, null], PTA: [null] },
   L: { full: Array(12).fill(null), lowMidHigh: [null, null, null], PTA: [null] },
@@ -1793,6 +1795,11 @@ function barSeries(ear) {
 function refreshBarCharts() {
   calcAidedBenefit("R");
   calcAidedBenefit("L");
+  // Once both unaided and aided thresholds are on the chart, show the aided
+  // benefit; the user can still pick Previous afterwards
+  const aidedAvailable = compareAvailable("aided");
+  if (aidedAvailable && !barState.aidedAvailable) barState.chosenCompare = "aided";
+  barState.aidedAvailable = aidedAvailable;
   const order = [barState.chosenCompare, "previous", "aided"].filter(Boolean);
   barState.compare = order.find(compareAvailable) ?? null;
 
