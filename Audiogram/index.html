@@ -1,9 +1,13 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!-- Inter, self-hosted like the rest of the site (@font-face in styles.css) -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Roboto&family=Rubik"
+      rel="preload"
+      href="/Font/Inter-VariableFont_slnt,wght.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
     />
     <meta charset="UTF-8" />
     <title>Audiogram</title>
@@ -1119,7 +1123,15 @@
         <button id="save_image" class="top-controls-button">DL Image</button>
       </div>
     </div>
-    <script type="module" crossorigin src="src/audiogram.js"></script>
+    <!-- The charts and the aided symbols draw their text once, at start-up,
+         so the app waits for Inter (but not for long if it can't load) -->
+    <script type="module">
+      await Promise.race([
+        document.fonts.load("500 10px Inter"),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]).catch(() => {});
+      await import("./src/audiogram.js");
+    </script>
 
     <!-- Cloudflare Web Analytics -->
     <!-- <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "baa96b76d0cf468ba91b4d8b9a4c561b"}'></script> -->

@@ -167,18 +167,18 @@ export const SpeechDotsPlugin = {
     ctx.save();
     ctx.textAlign = "right";
     ctx.textBaseline = "top";
-    ctx.font = "600 10px Rubik, sans-serif";
+    ctx.font = "600 10px Inter, sans-serif";
     const x = chartArea.right - 4;
     const y = chartArea.top + 3;
     const label = "AI ";
     let width = ctx.measureText(text).width;
-    ctx.font = "9px Rubik, sans-serif";
+    ctx.font = "9px Inter, sans-serif";
     width += ctx.measureText(label).width;
     ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
     ctx.fillRect(x - width - 4, y - 2, width + 8, 14);
 
     // Draw right to left so each ear keeps its color
-    ctx.font = "600 10px Rubik, sans-serif";
+    ctx.font = "600 10px Inter, sans-serif";
     let right = x;
     counts
       .slice()
@@ -192,7 +192,7 @@ export const SpeechDotsPlugin = {
         ctx.fillText(part, right, y);
         right -= ctx.measureText(part).width;
       });
-    ctx.font = "9px Rubik, sans-serif";
+    ctx.font = "9px Inter, sans-serif";
     ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
     ctx.fillText(label, right, y + 1);
     ctx.restore();

@@ -2036,7 +2036,9 @@ function fillInLegend() {
   }
 }
 
-window.onload = () => {
+// index.html imports this module once Inter has loaded, which can be after
+// the page's load event, so run now if that has already happened
+function onPageLoad() {
   toggleTransducer("AC");
   selectOverlayEar("R");
   try {
@@ -2052,7 +2054,9 @@ window.onload = () => {
   toggleData(5);
   toggleData(6);
   fillInLegendPrevDate();
-};
+}
+if (document.readyState === "complete") onPageLoad();
+else window.addEventListener("load", onPageLoad);
 
 // Keep the crosshair off the printout, then put the user's setting back
 let restoreCrosshairAfterPrint = false;

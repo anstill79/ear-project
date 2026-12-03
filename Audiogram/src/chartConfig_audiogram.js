@@ -196,7 +196,7 @@ function ehfAnnotations() {
       yAdjust: 8,
       content: "EHF",
       color: "rgba(0, 0, 0, 0.4)",
-      font: { size: 9, family: "Rubik", weight: "500" },
+      font: { size: 9, family: "Inter, sans-serif", weight: "500" },
       display: false,
     },
   };
@@ -443,7 +443,7 @@ export function createOptionsR(prepareMovement) {
               xAdjust: 12,
               content: "",
               color: "rgba(255,0,0,0.9)",
-              font: { size: 10, family: "Rubik", weight: "600" },
+              font: { size: 10, family: "Inter, sans-serif", weight: "600" },
               display: false,
             },
             // Aided PTA: beside the PTA label, lighter and a size smaller so
@@ -456,7 +456,7 @@ export function createOptionsR(prepareMovement) {
               xAdjust: 12,
               content: "",
               color: "rgba(255,0,0,0.6)",
-              font: { size: 9, family: "Rubik", weight: "500" },
+              font: { size: 9, family: "Inter, sans-serif", weight: "500" },
               display: false,
             },
             ...ehfAnnotations(),
@@ -477,7 +477,7 @@ export function createOptionsR(prepareMovement) {
           align: "center",
           text: "Right",
           color: "rgba(255,0,0,0.8)",
-          font: { size: 16, family: "Rubik", weight: "500" },
+          font: { size: 16, family: "Inter, sans-serif", weight: "500" },
           padding: { top: 6, bottom: 4 },
         },
         // The library crosshair is vertical only; audiograms use their own
@@ -809,7 +809,7 @@ export function createOptionsL(prepareMovement) {
               xAdjust: 12,
               content: "",
               color: "rgba(0,0,255,0.9)",
-              font: { size: 10, family: "Rubik", weight: "600" },
+              font: { size: 10, family: "Inter, sans-serif", weight: "600" },
               display: false,
             },
             // Aided PTA: beside the PTA label, lighter and a size smaller so
@@ -822,7 +822,7 @@ export function createOptionsL(prepareMovement) {
               xAdjust: 12,
               content: "",
               color: "rgba(0,0,255,0.6)",
-              font: { size: 9, family: "Rubik", weight: "500" },
+              font: { size: 9, family: "Inter, sans-serif", weight: "500" },
               display: false,
             },
             ...ehfAnnotations(),
@@ -843,7 +843,7 @@ export function createOptionsL(prepareMovement) {
           align: "center",
           text: "Left",
           color: "rgba(0,0,255,0.8)",
-          font: { size: 16, family: "Rubik", weight: "500" },
+          font: { size: 16, family: "Inter, sans-serif", weight: "500" },
           padding: { top: 6, bottom: 4 },
         },
         // The library crosshair is vertical only; audiograms use their own
