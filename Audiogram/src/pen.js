@@ -1,14 +1,30 @@
-// Pen tool: freehand marks over the audiograms and change charts. Each chart
-// canvas gets a transparent canvas on top. While the pen is on, that layer
-// takes the pointer, so drawing never reaches the chart (nothing is plotted
-// and the change charts don't switch view). Marks print with the report.
+// Pen and highlighter: freehand marks over the audiograms and change charts.
+// Each chart canvas gets a transparent canvas on top. While a tool is on,
+// that layer takes the pointer, so drawing never reaches the chart (nothing
+// is plotted and the change charts don't switch view). Marks print with the
+// report.
 
-const PEN = { color: "#222", width: 2 };
+const TOOLS = {
+  pen: { width: 2, alpha: 1 },
+  highlighter: { width: 14, alpha: 0.4 },
+};
+const PEN_COLOR = "#222";
 const SURFACE_IDS = ["audiogram_R", "audiogram_L", "audiogram_overlay", "change_R", "change_L"];
 
 const surfaces = [];
 const history = []; // the surface each stroke went on, oldest first, for Undo
-let penOn = false;
+let tool = null; // "pen" | "highlighter" | null
+let highlightColor = "#ffe600";
+
+function drawStroke(ctx, { points, color, width, alpha }) {
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  if (points.length === 1) ctx.lineTo(points[0][0] + 0.1, points[0][1]);
+  ctx.stroke();
+}
 
 function redraw(surface) {
   const { canvas, strokes } = surface;
@@ -16,16 +32,12 @@ function redraw(surface) {
   const ratio = window.devicePixelRatio || 1;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = PEN.color;
-  ctx.lineWidth = PEN.width;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  strokes.forEach((stroke) => {
-    ctx.beginPath();
-    stroke.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    if (stroke.length === 1) ctx.lineTo(stroke[0][0] + 0.1, stroke[0][1]);
-    ctx.stroke();
-  });
+  // Highlights go under the ink so pen marks stay crisp
+  strokes.filter((s) => s.tool === "highlighter").forEach((s) => drawStroke(ctx, s));
+  strokes.filter((s) => s.tool === "pen").forEach((s) => drawStroke(ctx, s));
+  ctx.globalAlpha = 1;
 }
 
 // Match the chart's size. A hidden chart (e.g. the overlay in split view)
@@ -59,16 +71,21 @@ function addSurface(target) {
     return [event.clientX - rect.left, event.clientY - rect.top];
   };
   canvas.addEventListener("pointerdown", (event) => {
-    if (!penOn) return;
+    if (!tool) return;
     canvas.setPointerCapture(event.pointerId);
-    stroke = [pointAt(event)];
+    stroke = {
+      tool,
+      color: tool === "highlighter" ? highlightColor : PEN_COLOR,
+      ...TOOLS[tool],
+      points: [pointAt(event)],
+    };
     surface.strokes.push(stroke);
     history.push(surface);
     redraw(surface);
   });
   canvas.addEventListener("pointermove", (event) => {
     if (!stroke) return;
-    stroke.push(pointAt(event));
+    stroke.points.push(pointAt(event));
     redraw(surface);
   });
   const end = () => (stroke = null);
@@ -76,10 +93,36 @@ function addSurface(target) {
   canvas.addEventListener("pointercancel", end);
 }
 
+// "pen", "highlighter" or null (back to plotting)
+export function setTool(next) {
+  tool = next;
+  const grid = document.querySelector(".grid-container");
+  grid.classList.toggle("pen-on", !!tool);
+  grid.classList.toggle("highlighter-on", tool === "highlighter");
+  document.getElementById("pen_button").setAttribute("aria-pressed", String(tool === "pen"));
+  document
+    .getElementById("highlighter_button")
+    .setAttribute("aria-pressed", String(tool === "highlighter"));
+}
+
+// Kept for callers that only turn drawing off
 export function setPen(on) {
-  penOn = on;
-  document.querySelector(".grid-container").classList.toggle("pen-on", on);
-  document.getElementById("pen_button").setAttribute("aria-pressed", String(on));
+  setTool(on ? "pen" : null);
+}
+
+function setHighlightColor(color) {
+  highlightColor = color;
+  document.getElementById("highlighter_button").style.setProperty("--highlight", color);
+  document.querySelectorAll(".highlight-swatch").forEach((swatch) => {
+    swatch.setAttribute("aria-pressed", String(swatch.dataset.color === color));
+  });
+  const picker = document.getElementById("highlight_custom");
+  picker.value = color;
+  // The picker shows as chosen when its color is none of the swatches
+  picker.classList.toggle(
+    "is-selected",
+    ![...document.querySelectorAll(".highlight-swatch")].some((s) => s.dataset.color === color)
+  );
 }
 
 function undo() {
@@ -100,7 +143,20 @@ function clearAll() {
 // Call before the charts are created: it wraps each chart canvas.
 export function initPen() {
   SURFACE_IDS.forEach((id) => addSurface(document.getElementById(id)));
-  document.getElementById("pen_button").addEventListener("click", () => setPen(!penOn));
+  document
+    .getElementById("pen_button")
+    .addEventListener("click", () => setTool(tool === "pen" ? null : "pen"));
+  document
+    .getElementById("highlighter_button")
+    .addEventListener("click", () => setTool(tool === "highlighter" ? null : "highlighter"));
   document.getElementById("pen_undo").addEventListener("click", undo);
   document.getElementById("pen_clear").addEventListener("click", clearAll);
+  document.querySelectorAll(".highlight-swatch").forEach((swatch) => {
+    swatch.style.setProperty("--swatch", swatch.dataset.color);
+    swatch.addEventListener("click", () => setHighlightColor(swatch.dataset.color));
+  });
+  document
+    .getElementById("highlight_custom")
+    .addEventListener("input", (event) => setHighlightColor(event.target.value));
+  setHighlightColor(highlightColor);
 }
