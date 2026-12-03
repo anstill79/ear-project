@@ -552,6 +552,187 @@ select {
   color: #444;
 }
 
+/* Title bar with the Side by side / Table toggle at its right */
+.sp-title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.sp-title-text {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.sp-title-bar .view-toggle {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: normal;
+}
+
+/* ---- Table view (speech.js): replaces the ear panels and aided group ---- */
+.sp-table-view {
+  display: none;
+}
+
+.speech-section.sp-table-mode .sp-table-view {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.speech-section.sp-table-mode > .sp-ear,
+.speech-section.sp-table-mode > .sp-group {
+  display: none;
+}
+
+.sp-table-pta {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  color: #888;
+}
+
+.sp-table-pta .sp-right {
+  color: var(--sp-right);
+}
+
+.sp-table-pta .sp-left {
+  color: var(--sp-left);
+}
+
+.sp-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sp-table th,
+.sp-table td {
+  width: auto;
+  padding: 2px 4px;
+  border: none;
+  font-family: Rubik, sans-serif;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+.sp-table thead th {
+  font-size: 10px;
+  font-weight: normal;
+  color: #aaa;
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+}
+
+/* Ear | Test | List | Score | Level | Mask | Mode | actions */
+.sp-table thead th:nth-child(1) { width: 62px; text-align: left; }
+.sp-table thead th:nth-child(2) { width: 84px; }
+.sp-table thead th:nth-child(3) { width: auto; }
+.sp-table thead th:nth-child(4) { width: 80px; }
+.sp-table thead th:nth-child(5) { width: 84px; }
+.sp-table thead th:nth-child(6) { width: 44px; }
+.sp-table thead th:nth-child(7) { width: 82px; }
+.sp-table thead th:nth-child(8) { width: 40px; }
+
+/* Group header rows take the side-by-side blocks' colors */
+.sp-table-group th {
+  padding-top: 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--sp-group-line, #ddd);
+}
+
+.sp-table tbody[data-kind="thresh"] { --sp-group-line: #b8c3d1; --sp-group-title: #4f6075; }
+.sp-table tbody[data-kind="wr"] { --sp-group-line: #d9c9a0; --sp-group-title: #7a6838; }
+.sp-table tbody[data-kind="aided"] { --sp-group-line: #c9c9c9; --sp-group-title: #555; }
+
+.sp-table-group-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sp-group-title, #666);
+}
+
+.sp-table-add {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: normal;
+}
+
+.sp-table-add-label {
+  font-size: 10px;
+  color: #aaa;
+}
+
+.sp-table-add-btn {
+  height: 18px;
+  padding: 0 7px;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+  background: white;
+  font-family: Rubik, sans-serif;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.sp-table-add-btn:hover {
+  border-color: #888;
+}
+
+.sp-table-add-btn.sp-right { color: var(--sp-right); }
+.sp-table-add-btn.sp-left { color: var(--sp-left); }
+.sp-table-add-btn.sp-bin { color: var(--sp-bin); }
+
+.sp-table-row td {
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.sp-table-ear {
+  font-weight: 500;
+  text-align: left;
+}
+
+.sp-table-ear.sp-right { color: var(--sp-right); }
+.sp-table-ear.sp-left { color: var(--sp-left); }
+.sp-table-ear.sp-bin { color: var(--sp-bin); }
+
+.sp-table-test,
+.sp-table-mask,
+.sp-table-mode {
+  text-align: center;
+  color: #666;
+}
+
+.sp-table-level {
+  white-space: nowrap;
+}
+
+.sp-table-level .sp-meta {
+  width: 36px;
+}
+
+.sp-table-unit {
+  margin-left: 2px;
+  font-size: 10px;
+  color: #aaa;
+}
+
+.sp-table-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sp-table-row.sp-armed td {
+  background-color: rgba(200, 0, 0, 0.06);
+}
+
 .sp-section-title {
   grid-column: 1 / -1;
   margin: 6px 12px 0;
@@ -1882,6 +2063,17 @@ h3 {
   }
 
   .sp-aided-group:not(:has(.sp-block:not(.sp-empty))) {
+    display: none;
+  }
+
+  /* Table view prints only the rows and groups with results */
+  .sp-table-row.sp-table-empty,
+  .sp-table-group-empty {
+    display: none;
+  }
+
+  .sp-table th:last-child,
+  .sp-table td:last-child {
     display: none;
   }
 

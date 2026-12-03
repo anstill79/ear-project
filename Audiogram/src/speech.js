@@ -246,6 +246,229 @@ function calcMasking(kind) {
   }
 }
 
+// ---- Table view -----------------------------------------------------------
+// The alternative to side by side: one table, ear in the first column. The
+// side-by-side rows stay the source of truth (readRows, masking, mode
+// defaults and Speech Tests all use them); the table holds linked copies of
+// their fields. An edit in the table is written to the original field and
+// replayed there as the same event, and the table re-reads the originals
+// after every change so values set by code (masking, mode defaults, Speech
+// Tests) show up in it too.
+
+const VIEW_KEY = "speechView";
+const EAR_NAMES = { R: "Right", L: "Left", B: "Binaural" };
+const TABLE_GROUPS = [
+  { kind: "thresh", title: "Threshold", ears: ["R", "L"] },
+  { kind: "wr", title: "Word recognition", ears: ["R", "L", "B"] },
+  { kind: "aided", title: "Aided (MSTB)", ears: ["R", "L", "B"] },
+];
+const COLUMNS = ["Ear", "Test", "List", "Score", "Level", "Mask", "Mode", ""];
+
+let tableOn = false;
+let tableBody = null; // the <table>, rebuilt from the original rows
+const originalOf = new WeakMap(); // table copy -> original field / button
+let rowLinks = []; // [table row, original row]
+
+function td(className, children = []) {
+  return el("td", { class: className }, children);
+}
+
+// A linked copy of the original row's element matching selector
+function linked(orig, selector) {
+  const source = orig.querySelector(selector);
+  if (!source) return null;
+  const copy = source.cloneNode(true);
+  const pairs = [[copy, source]];
+  // A copied score box holds the input and unit the originals hold
+  if (!source.matches("[data-field]")) {
+    copy.querySelectorAll("[data-field], .sp-unit").forEach((part, i) => {
+      pairs.push([part, source.querySelectorAll("[data-field], .sp-unit")[i]]);
+    });
+  }
+  pairs.forEach(([c, o]) => {
+    originalOf.set(c, o);
+    if ("value" in o && o.tagName !== "BUTTON" && o.tagName !== "LABEL") c.value = o.value;
+  });
+  return copy;
+}
+
+function tableRow(orig, kind, ear) {
+  const part = (selector) => linked(orig, selector) ?? "";
+  const levelUnit = kind === "aided" ? "dB SPL" : "dB HL";
+  const level = kind === "thresh" ? "" : part('[data-field="level"]');
+  const cells = [
+    td(`sp-table-ear ${EAR_CLASS[ear]}`, [EAR_NAMES[ear]]),
+    td("sp-table-test", [
+      kind === "thresh" ? part('[data-field="type"]') : kind === "aided" ? part('[data-field="test"]') : "WR",
+    ]),
+    td("sp-table-list", [kind === "thresh" ? "" : part('[data-field="list"]')]),
+    td("sp-table-score", [part(".sp-score")]),
+    td("sp-table-level", level ? [level, el("span", { class: "sp-table-unit", text: levelUnit })] : []),
+    td("sp-table-mask", [part('[data-field="mask"]')]),
+    td("sp-table-mode", [part('[data-field="mode"]')]),
+    td("sp-table-actions", [part(".sp-row-launch"), part(".sp-remove")]),
+  ];
+  const tr = el("tr", { class: "sp-table-row", "data-ear": ear, "data-kind": kind }, cells);
+  rowLinks.push([tr, orig]);
+  return tr;
+}
+
+function buildTable() {
+  rowLinks = [];
+  const head = el("thead", {}, [el("tr", {}, COLUMNS.map((c) => el("th", { text: c })))]);
+  const groups = TABLE_GROUPS.map(({ kind, title, ears }) => {
+    const add = el("span", { class: "sp-table-add no-print" }, [
+      el("span", { class: "sp-table-add-label", text: "Add" }),
+      ...ears.map((ear) =>
+        el("button", {
+          type: "button",
+          class: `sp-table-add-btn ${EAR_CLASS[ear]}`,
+          "data-add-kind": kind,
+          "data-add-ear": ear,
+          title: `Add a ${EAR_NAMES[ear].toLowerCase()} ${title.toLowerCase()} row`,
+          text: `+ ${EAR_NAMES[ear]}`,
+        })
+      ),
+    ]);
+    const header = el("tr", { class: "sp-table-group" }, [
+      el("th", { colspan: String(COLUMNS.length) }, [
+        el("span", { class: "sp-table-group-title", text: title }),
+        add,
+      ]),
+    ]);
+    const rows = ears.flatMap((ear) =>
+      [...blocks(kind, ear).querySelectorAll(".sp-row")].map((orig) => tableRow(orig, kind, ear))
+    );
+    return el("tbody", { "data-kind": kind }, [header, ...rows]);
+  });
+  return el("table", { class: "sp-table" }, [head, ...groups]);
+}
+
+// Copy anything the originals changed into the table
+function syncTable() {
+  if (!tableOn || !tableBody) return;
+  tableBody.querySelectorAll("*").forEach((copy) => {
+    const orig = originalOf.get(copy);
+    if (!orig) return;
+    if (copy.tagName === "SELECT" && copy.innerHTML !== orig.innerHTML) copy.innerHTML = orig.innerHTML;
+    if (copy.matches(".sp-unit")) copy.textContent = orig.textContent;
+    else if ("value" in orig && copy.value !== orig.value && orig.tagName !== "BUTTON") copy.value = orig.value;
+    copy.hidden = orig.hidden;
+  });
+  rowLinks.forEach(([tr, orig]) => tr.classList.toggle("sp-table-empty", !rowHasData(orig)));
+  tableBody.querySelectorAll("tbody").forEach((group) =>
+    group.classList.toggle("sp-table-group-empty", !group.querySelector(".sp-table-row:not(.sp-table-empty)"))
+  );
+}
+
+// Rebuilds the table from the original rows, keeping focus on the same field
+function renderTable() {
+  if (!tableOn) return;
+  const container = document.getElementById("speech_table_view");
+  const focused = originalOf.get(document.activeElement);
+  tableBody = buildTable();
+  container.querySelector(".sp-table")?.remove();
+  container.append(tableBody);
+  syncTable();
+  if (focused) focusCopyOf(focused);
+}
+
+function focusCopyOf(orig) {
+  [...tableBody.querySelectorAll("*")].find((copy) => originalOf.get(copy) === orig)?.focus();
+}
+
+function initTableView() {
+  const section = document.querySelector(".speech-section");
+  const container = document.getElementById("speech_table_view");
+
+  // Edits: write to the original and replay the event there, where the
+  // section's own listeners (masking, mode defaults, the WR chart) see it
+  ["input", "change"].forEach((type) =>
+    container.addEventListener(type, (event) => {
+      const orig = originalOf.get(event.target);
+      if (!orig) return;
+      event.stopPropagation();
+      orig.value = event.target.value;
+      // Speech Tests unties a row from its scored list when its test or list
+      // is changed by hand; the replayed event isn't trusted, so do it here
+      const field = orig.dataset.field;
+      if (event.isTrusted && (field === "test" || field === "list")) {
+        delete orig.closest(".sp-row").dataset.speechKey;
+      }
+      orig.dispatchEvent(new Event(type, { bubbles: true }));
+      queueMicrotask(syncTable);
+    })
+  );
+
+  container.addEventListener("click", (event) => {
+    const add = event.target.closest("[data-add-kind]");
+    if (add) {
+      const row = addRow(blocks(add.dataset.addKind, add.dataset.addEar));
+      renderTable();
+      focusCopyOf(row.querySelector("input, select"));
+      return;
+    }
+    const launch = event.target.closest(".sp-row-launch");
+    if (launch) {
+      originalOf.get(launch)?.click();
+      return;
+    }
+    const remove = event.target.closest(".sp-remove");
+    if (remove) {
+      const tr = remove.closest(".sp-table-row");
+      const orig = rowLinks.find(([row]) => row === tr)?.[1];
+      if (!orig) return;
+      if (rowHasData(orig) && !tr.classList.contains("sp-armed")) {
+        armRemove(tr);
+        return;
+      }
+      const block = orig.closest(".sp-block");
+      orig.remove();
+      syncEmpty(block);
+      renderTable();
+    }
+  });
+
+  // Rows added or removed anywhere (e.g. by Speech Tests) rebuild the table;
+  // other changes (the masking checkbox, say) re-read the values
+  let pending = false;
+  const observer = new MutationObserver(() => {
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => {
+      pending = false;
+      renderTable();
+    });
+  });
+  section.querySelectorAll(".sp-block .sp-rows").forEach((rows) => observer.observe(rows, { childList: true }));
+  section.addEventListener("change", () => queueMicrotask(syncTable));
+
+  const buttons = section.querySelectorAll("[data-speech-view]");
+  const setView = (view) => {
+    tableOn = view === "table";
+    section.classList.toggle("sp-table-mode", tableOn);
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.speechView === view)));
+    if (tableOn) renderTable();
+    else {
+      container.querySelector(".sp-table")?.remove();
+      tableBody = null;
+    }
+  };
+  buttons.forEach((button) =>
+    button.addEventListener("click", () => {
+      setView(button.dataset.speechView);
+      try {
+        localStorage.setItem(VIEW_KEY, button.dataset.speechView);
+      } catch {}
+    })
+  );
+  let saved = null;
+  try {
+    saved = localStorage.getItem(VIEW_KEY);
+  } catch {}
+  setView(saved === "table" ? "table" : "ears");
+}
+
 export function initSpeech() {
   document.querySelectorAll(".sp-block").forEach((block) => {
     const defaults = Number(block.dataset.defaultRows || 0);
@@ -289,6 +512,8 @@ export function initSpeech() {
     calcMasking("thresh");
     calcMasking("wr");
   });
+
+  initTableView();
 }
 
 // mark is "*" when the PTA uses other than the default frequencies
@@ -296,6 +521,9 @@ export function updateSpeechPTA(ptaR, ptaL, mark = "") {
   const format = (pta) => (pta === undefined ? "–" : `${Math.round(pta)} dB${mark}`);
   document.getElementById("PTA_R_speech").textContent = format(ptaR);
   document.getElementById("PTA_L_speech").textContent = format(ptaL);
+  // The table view's PTA line
+  document.getElementById("PTA_R_table").textContent = format(ptaR);
+  document.getElementById("PTA_L_table").textContent = format(ptaL);
 }
 
 // Binaural has no threshold block, so a missing block reads as no rows
@@ -328,6 +556,7 @@ export function addAidedRow(ear, { test, list = "", score }, row = null) {
   }
   listSelect.value = list;
   row.querySelector('[data-field="score"]').value = score;
+  queueMicrotask(syncTable);
   return row;
 }
 

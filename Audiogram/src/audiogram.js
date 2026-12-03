@@ -79,6 +79,7 @@ const aidedBenefit = {
   L: { full: Array(12).fill(null), lowMidHigh: [null, null, null], PTA: [null] },
 };
 const BAR_LABELS = { full: lilHz, lowMidHigh: ["Low", "Mid", "High"], PTA: ["PTA"] };
+const BAR_Y_LIMIT = 60; // change charts' default y range, +/- dB
 const BAR_SUFFIX = { full: "", lowMidHigh: " (L/M/H)", PTA: " (PTA)" };
 
 copy_data.addEventListener("click", copyData);
@@ -1416,6 +1417,9 @@ document.querySelectorAll("[data-toggle-panel]").forEach((button) => {
 copy_ear_right.addEventListener("click", copyEar);
 copy_ear_left.addEventListener("click", copyEar);
 function copyEar() {
+  // Back to plotting first, so the transducer being copied shows as selected
+  // while the confirm dialog is up
+  setPen(false);
   let ear;
   if (this.id === "copy_ear_right") {
     ear = "R";
@@ -1814,6 +1818,20 @@ function refreshBarCharts() {
     chart.config.data.datasets[0].backgroundColor = colors;
     chart.config.data.labels = BAR_LABELS[barState.resolution];
     document.getElementById(`bar_title_${ear}`).textContent = barTitle();
+  });
+
+  // Both charts share one symmetric y range: the usual +/-60 dB, widened in
+  // 10 dB steps only when a bar on either chart would run past it
+  const largest = Math.max(
+    0,
+    ...[myChart3, myChart4].flatMap((chart) =>
+      chart.config.data.datasets[0].data.filter((v) => v !== null).map(Math.abs)
+    )
+  );
+  const limit = Math.max(BAR_Y_LIMIT, Math.ceil(largest / 10) * 10);
+  [myChart3, myChart4].forEach((chart) => {
+    chart.options.scales.y.min = -limit;
+    chart.options.scales.y.max = limit;
   });
 
   document.querySelectorAll("[data-bar-compare]").forEach((button) => {

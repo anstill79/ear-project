@@ -856,7 +856,21 @@
         class="report-section speech-section"
         aria-label="Speech audiometry"
       >
-        <h2 class="report-section-title">Speech Audiometry</h2>
+        <div class="report-section-title sp-title-bar">
+          <h2 class="sp-title-text">Speech Audiometry</h2>
+          <div class="bar-views view-toggle no-print" role="group" aria-label="Speech layout">
+            <button type="button" data-speech-view="ears" aria-pressed="true">Side by side</button>
+            <button type="button" data-speech-view="table" aria-pressed="false">Table</button>
+          </div>
+        </div>
+        <!-- Table view: filled from the side-by-side rows (speech.js) -->
+        <div id="speech_table_view" class="sp-table-view">
+          <div class="sp-table-pta">
+            PTA
+            <span class="sp-right">Right <span id="PTA_R_table"></span></span>
+            <span class="sp-left">Left <span id="PTA_L_table"></span></span>
+          </div>
+        </div>
         <div class="sp-ear sp-right" style="grid-column: 1">
           <div class="sp-ear-head">
             <span>Right</span>
