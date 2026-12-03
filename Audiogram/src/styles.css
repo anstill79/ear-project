@@ -1176,6 +1176,12 @@ h3 {
   background-color: currentColor;
 }
 
+/* Masking assistant: a square (the masked AC symbol) instead of the speech
+   dots' circle; it fills in when on, like the circle */
+.masking-assistant-toggle::after {
+  border-radius: 1px;
+}
+
 /* Masking assistant: amber, the color of its cross-hearing halos */
 .masking-assistant-toggle[aria-pressed="true"],
 .masking-assistant-toggle[aria-pressed="true"]:hover {
