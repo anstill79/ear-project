@@ -446,6 +446,19 @@ export function createOptionsR(prepareMovement) {
               font: { size: 10, family: "Rubik", weight: "600" },
               display: false,
             },
+            // Aided PTA: beside the PTA label, lighter and a size smaller so
+            // "Aided" fits the room right of the plot; hidden while the two
+            // would overlap (annotatePTA)
+            labelPTA_Aided: {
+              type: "label",
+              yValue: 0,
+              xValue: 11,
+              xAdjust: 12,
+              content: "",
+              color: "rgba(255,0,0,0.6)",
+              font: { size: 9, family: "Rubik", weight: "500" },
+              display: false,
+            },
             ...ehfAnnotations(),
           },
         },
@@ -532,13 +545,16 @@ export function createOptionsOverlay(prepareMovement, getEar, optionsR, optionsL
   options.scales.y.ticks.color = "rgba(0,0,0,0.7)";
   options.scales.x.ticks.color = "rgba(0,0,0,0.7)";
 
-  const { normAdult, labelPTA, ehfZone, ehfLabel } = options.plugins.annotation.annotations;
+  const { normAdult, labelPTA, labelPTA_Aided, ehfZone, ehfLabel } =
+    options.plugins.annotation.annotations;
   options.plugins.annotation.annotations = {
     normAdult,
     ehfZone,
     ehfLabel,
     labelPTA_R: labelPTA,
     labelPTA_L: { ...labelPTA, color: "rgba(0,0,255,0.9)" },
+    labelPTA_Aided_R: labelPTA_Aided,
+    labelPTA_Aided_L: { ...labelPTA_Aided, color: "rgba(0,0,255,0.6)" },
   };
 
   options.onClick = function (e) {
@@ -794,6 +810,19 @@ export function createOptionsL(prepareMovement) {
               content: "",
               color: "rgba(0,0,255,0.9)",
               font: { size: 10, family: "Rubik", weight: "600" },
+              display: false,
+            },
+            // Aided PTA: beside the PTA label, lighter and a size smaller so
+            // "Aided" fits the room right of the plot; hidden while the two
+            // would overlap (annotatePTA)
+            labelPTA_Aided: {
+              type: "label",
+              yValue: 0,
+              xValue: 11,
+              xAdjust: 12,
+              content: "",
+              color: "rgba(0,0,255,0.6)",
+              font: { size: 9, family: "Rubik", weight: "500" },
               display: false,
             },
             ...ehfAnnotations(),

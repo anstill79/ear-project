@@ -1653,6 +1653,7 @@ function annotatePTA() {
     myChart2.options.plugins.annotation.annotations.labelPTA.display = false;
     overlayChart.options.plugins.annotation.annotations.labelPTA_R.display = false;
     overlayChart.options.plugins.annotation.annotations.labelPTA_L.display = false;
+    aidedPTALabels().forEach(({ label }) => (label.display = false));
     showPTALegend(false);
     updateCharts();
     return;
@@ -1691,7 +1692,54 @@ function annotatePTA() {
     label.content = source.content;
     label.yAdjust = yAdjust;
   });
+
+  // Aided PTA: each chart places its aided labels after the PTA labels, and
+  // hides one while it would overlap a label already there
+  const aidedPTA = {
+    R: calcPTA(audiogramData.thresh_Aided_R, audiogramData.interOctTested_Aided_R),
+    L: calcPTA(audiogramData.thresh_Aided_L, audiogramData.interOctTested_Aided_L),
+  };
+  const placed = new Map([
+    [myChart, [labelR]],
+    [myChart2, [labelL]],
+    [overlayChart, [overlayLabels.labelPTA_R, overlayLabels.labelPTA_L]],
+  ]);
+  aidedPTALabels().forEach(({ chart, ear, label }) => {
+    const pta = aidedPTA[ear];
+    label.yAdjust = 0;
+    if (pta === undefined) {
+      label.display = false;
+      return;
+    }
+    label.yValue = pta;
+    // The mark goes on the number: "Aided*" wouldn't fit beside the plot
+    label.content = ["Aided", Math.round(pta) + ptaMark()];
+    const others = placed.get(chart).filter((other) => other.display);
+    label.display = others.every((other) => labelGap(chart, label, other) >= PTA_LABEL_HEIGHT);
+    if (label.display) others.push(label);
+    placed.set(chart, others);
+  });
   updateCharts();
+}
+
+// Room each two-line PTA label needs, in screen pixels, to read cleanly
+const PTA_LABEL_HEIGHT = 26;
+
+function aidedPTALabels() {
+  const split = (chart, ear) => ({ chart, ear, label: chart.options.plugins.annotation.annotations.labelPTA_Aided });
+  const overlay = (ear) => ({
+    chart: overlayChart,
+    ear,
+    label: overlayChart.options.plugins.annotation.annotations[`labelPTA_Aided_${ear}`],
+  });
+  return [split(myChart, "R"), split(myChart2, "L"), overlay("R"), overlay("L")];
+}
+
+// Vertical distance between two labels on screen, on the chart they're on
+function labelGap(chart, a, b) {
+  const { y } = chart.scales;
+  const pxPerDb = Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0)) || 350 / 130;
+  return Math.abs((a.yValue - b.yValue) * pxPerDb + (a.yAdjust ?? 0) - (b.yAdjust ?? 0));
 }
 
 function LMH(array, ear) {
