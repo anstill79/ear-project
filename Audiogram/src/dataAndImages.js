@@ -3,7 +3,7 @@ function createAidedCanvas(color) {
   canvas.width = 24;
   canvas.height = 24;
   const ctx = canvas.getContext("2d");
-  ctx.font = "bold 17px Rubik, sans-serif";
+  ctx.font = "bold 17px Inter, sans-serif";
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -16,7 +16,7 @@ function createAidedNRCanvas(color) {
   canvas.height = 24;
   const ctx = canvas.getContext("2d");
   ctx.globalAlpha = 0.35;
-  ctx.font = "bold 17px Rubik, sans-serif";
+  ctx.font = "bold 17px Inter, sans-serif";
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

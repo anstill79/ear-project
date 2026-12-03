@@ -12,11 +12,74 @@ import { MaskingRiskPlugin } from "./maskingAssistant.js";
 // Crosshair for the audiograms: a vertical and a horizontal line through the
 // pointer, kept inside the plot area. Set plugins.audiogramCrosshair to
 // { color, width }, or false to turn it off.
+//
+// Sticky cursor: with a strength set, the crosshair grabs the nearest point a
+// click would plot (a frequency slot at a 5 dB step) once the pointer comes
+// within `grab` px of it, and holds it until the pointer is `release` px
+// away. A click plots where the crosshair is held. Noah, the strongest,
+// reaches far enough that the crosshair is always on a point, except across
+// the wide blank slot between 250 and 500.
+export const STICKY_STRENGTHS = {
+  off: null,
+  light: { label: "Light", grab: 4, release: 7 },
+  medium: { label: "Medium", grab: 7, release: 11 },
+  strong: { label: "Strong", grab: 10, release: 15 },
+  noah: { label: "Noah", grab: 16, release: 22 },
+};
+let sticky = null;
+export function setStickyStrength(name) {
+  sticky = STICKY_STRENGTHS[name] ?? null;
+}
+
+// The nearest plottable point: index 2 only joins 250 and 500, so it isn't one
+function nearestPlotPoint(chart, x, y) {
+  const { x: xScale, y: yScale } = chart.scales;
+  const last = chart.data.labels.length - 1;
+  let index = Math.min(last, Math.max(0, Math.round(xScale.getValueForPixel(x))));
+  if (index === 2) {
+    index = Math.abs(x - xScale.getPixelForValue(1)) <= Math.abs(x - xScale.getPixelForValue(3)) ? 1 : 3;
+  }
+  const db = Math.min(yScale.max, Math.max(yScale.min, Math.round(yScale.getValueForPixel(y) / 5) * 5));
+  return { index, db };
+}
+
+function pixelsOf(chart, { index, db }) {
+  return { x: chart.scales.x.getPixelForValue(index), y: chart.scales.y.getPixelForValue(db) };
+}
+
+// Updates and returns the point the crosshair holds for a pointer at x, y
+// ({ index, db }), or null when it isn't holding one
+function stickTo(chart, x, y) {
+  if (!sticky) return (chart.$crosshairHold = null);
+  const distance = (target) => {
+    const p = pixelsOf(chart, target);
+    return Math.hypot(p.x - x, p.y - y);
+  };
+  const held = chart.$crosshairHold;
+  if (held && held.index < chart.data.labels.length && distance(held) <= sticky.release) return held;
+  const nearest = nearestPlotPoint(chart, x, y);
+  return (chart.$crosshairHold = distance(nearest) <= sticky.grab ? nearest : null);
+}
+
+// [index, dB] a click on an audiogram plots at: the held point if the
+// crosshair is holding one, else the pointer's nearest slot and 5 dB step
+export function clickTarget(chart, e) {
+  const held = chart.options.plugins.audiogramCrosshair ? stickTo(chart, e.x, e.y) : null;
+  if (held) return [held.index, held.db];
+  return [chart.scales.x.getValueForPixel(e.x), Math.round(chart.scales.y.getValueForPixel(e.y) / 5) * 5];
+}
+
 const AudiogramCrosshair = {
   id: "audiogramCrosshair",
   afterEvent(chart, args) {
     const { event, inChartArea } = args;
-    const point = event.type !== "mouseout" && inChartArea ? { x: event.x, y: event.y } : null;
+    let point = event.type !== "mouseout" && inChartArea ? { x: event.x, y: event.y } : null;
+    if (point) {
+      const held = stickTo(chart, point.x, point.y);
+      if (held) point = pixelsOf(chart, held);
+    } else {
+      chart.$crosshairHold = null;
+    }
     if (point?.x !== chart.$crosshair?.x || point?.y !== chart.$crosshair?.y) {
       chart.$crosshair = point;
       args.changed = true;
@@ -196,7 +259,7 @@ function ehfAnnotations() {
       yAdjust: 8,
       content: "EHF",
       color: "rgba(0, 0, 0, 0.4)",
-      font: { size: 9, family: "Rubik", weight: "500" },
+      font: { size: 9, family: "Inter, sans-serif", weight: "500" },
       display: false,
     },
   };
@@ -436,6 +499,20 @@ export function createOptionsR(prepareMovement) {
               borderWidth: 0,
               drawTime: "beforeDatasetsDraw",
             },
+            // Normal Line: the normal cutoff, across the same frequencies as
+            // the norm shading (Controls: Normal line, Normal cutoff)
+            normLine: {
+              type: "line",
+              yMin: 25,
+              yMax: 25,
+              xMin: 1,
+              xMax: N_STANDARD - 1,
+              borderColor: "rgba(0, 0, 0, 0.45)",
+              borderWidth: 1.5,
+              borderDash: [6, 4],
+              drawTime: "beforeDatasetsDraw",
+              display: false,
+            },
             labelPTA: {
               type: "label",
               yValue: 0,
@@ -443,7 +520,20 @@ export function createOptionsR(prepareMovement) {
               xAdjust: 12,
               content: "",
               color: "rgba(255,0,0,0.9)",
-              font: { size: 10, family: "Rubik", weight: "600" },
+              font: { size: 10, family: "Inter, sans-serif", weight: "600" },
+              display: false,
+            },
+            // Aided PTA: beside the PTA label, lighter and a size smaller so
+            // "Aided" fits the room right of the plot; hidden while the two
+            // would overlap (annotatePTA)
+            labelPTA_Aided: {
+              type: "label",
+              yValue: 0,
+              xValue: 11,
+              xAdjust: 12,
+              content: "",
+              color: "rgba(255,0,0,0.6)",
+              font: { size: 9, family: "Inter, sans-serif", weight: "500" },
               display: false,
             },
             ...ehfAnnotations(),
@@ -464,7 +554,7 @@ export function createOptionsR(prepareMovement) {
           align: "center",
           text: "Right",
           color: "rgba(255,0,0,0.8)",
-          font: { size: 16, family: "Rubik", weight: "500" },
+          font: { size: 16, family: "Inter, sans-serif", weight: "500" },
           padding: { top: 6, bottom: 4 },
         },
         // The library crosshair is vertical only; audiograms use their own
@@ -511,10 +601,7 @@ export function createOptionsR(prepareMovement) {
         },
       },
       onClick: function (e) {
-        const xLabel = this.scales.x.getValueForPixel(e.x);
-        let yLabel = this.scales.y.getValueForPixel(e.y);
-        yLabel = Math.round(yLabel / 5) * 5;
-        prepareMovement(xLabel, yLabel, "R");
+        prepareMovement(...clickTarget(this, e), "R");
       },
     },
   };
@@ -532,20 +619,21 @@ export function createOptionsOverlay(prepareMovement, getEar, optionsR, optionsL
   options.scales.y.ticks.color = "rgba(0,0,0,0.7)";
   options.scales.x.ticks.color = "rgba(0,0,0,0.7)";
 
-  const { normAdult, labelPTA, ehfZone, ehfLabel } = options.plugins.annotation.annotations;
+  const { normAdult, normLine, labelPTA, labelPTA_Aided, ehfZone, ehfLabel } =
+    options.plugins.annotation.annotations;
   options.plugins.annotation.annotations = {
     normAdult,
+    normLine,
     ehfZone,
     ehfLabel,
     labelPTA_R: labelPTA,
     labelPTA_L: { ...labelPTA, color: "rgba(0,0,255,0.9)" },
+    labelPTA_Aided_R: labelPTA_Aided,
+    labelPTA_Aided_L: { ...labelPTA_Aided, color: "rgba(0,0,255,0.6)" },
   };
 
   options.onClick = function (e) {
-    const xLabel = this.scales.x.getValueForPixel(e.x);
-    let yLabel = this.scales.y.getValueForPixel(e.y);
-    yLabel = Math.round(yLabel / 5) * 5;
-    prepareMovement(xLabel, yLabel, getEar());
+    prepareMovement(...clickTarget(this, e), getEar());
   };
   return config;
 }
@@ -786,6 +874,20 @@ export function createOptionsL(prepareMovement) {
               borderWidth: 0,
               drawTime: "beforeDatasetsDraw",
             },
+            // Normal Line: the normal cutoff, across the same frequencies as
+            // the norm shading (Controls: Normal line, Normal cutoff)
+            normLine: {
+              type: "line",
+              yMin: 25,
+              yMax: 25,
+              xMin: 1,
+              xMax: N_STANDARD - 1,
+              borderColor: "rgba(0, 0, 0, 0.45)",
+              borderWidth: 1.5,
+              borderDash: [6, 4],
+              drawTime: "beforeDatasetsDraw",
+              display: false,
+            },
             labelPTA: {
               type: "label",
               yValue: 0,
@@ -793,7 +895,20 @@ export function createOptionsL(prepareMovement) {
               xAdjust: 12,
               content: "",
               color: "rgba(0,0,255,0.9)",
-              font: { size: 10, family: "Rubik", weight: "600" },
+              font: { size: 10, family: "Inter, sans-serif", weight: "600" },
+              display: false,
+            },
+            // Aided PTA: beside the PTA label, lighter and a size smaller so
+            // "Aided" fits the room right of the plot; hidden while the two
+            // would overlap (annotatePTA)
+            labelPTA_Aided: {
+              type: "label",
+              yValue: 0,
+              xValue: 11,
+              xAdjust: 12,
+              content: "",
+              color: "rgba(0,0,255,0.6)",
+              font: { size: 9, family: "Inter, sans-serif", weight: "500" },
               display: false,
             },
             ...ehfAnnotations(),
@@ -814,7 +929,7 @@ export function createOptionsL(prepareMovement) {
           align: "center",
           text: "Left",
           color: "rgba(0,0,255,0.8)",
-          font: { size: 16, family: "Rubik", weight: "500" },
+          font: { size: 16, family: "Inter, sans-serif", weight: "500" },
           padding: { top: 6, bottom: 4 },
         },
         // The library crosshair is vertical only; audiograms use their own
@@ -861,10 +976,7 @@ export function createOptionsL(prepareMovement) {
         },
       },
       onClick: function (e) {
-        const xLabel = this.scales.x.getValueForPixel(e.x);
-        let yLabel = this.scales.y.getValueForPixel(e.y);
-        yLabel = Math.round(yLabel / 5) * 5;
-        prepareMovement(xLabel, yLabel, "L");
+        prepareMovement(...clickTarget(this, e), "L");
       },
     },
   };

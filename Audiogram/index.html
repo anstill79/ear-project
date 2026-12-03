@@ -1,9 +1,13 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!-- Inter, self-hosted like the rest of the site (@font-face in styles.css) -->
     <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Roboto&family=Rubik"
+      rel="preload"
+      href="/Font/Inter-VariableFont_slnt,wght.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
     />
     <meta charset="UTF-8" />
     <title>Audiogram</title>
@@ -694,58 +698,65 @@
         </details>
 
         <div class="spacer2" style="grid-column: 1"></div>
-        <div class="bar-controls no-print">
-          <div class="bar-control-group" role="group" aria-label="Compare">
-            <span class="bar-control-label">Compare</span>
-            <div class="bar-views">
-              <button type="button" data-bar-compare="previous" aria-pressed="false" title="Current thresholds vs. the previous test. Needs previous results">Previous</button>
-              <button type="button" data-bar-compare="aided" aria-pressed="false" title="Unaided minus aided (▲ = aided better). Needs unaided and aided thresholds">Aided</button>
+        <!-- Change charts: shown on load; the pill hides them (and keeps them
+             off the printout) -->
+        <details id="change_panel" class="button-row-details change-panel" open>
+          <summary class="button-row-summary no-print">Change charts</summary>
+          <div class="change-panel-grid">
+            <div class="bar-controls no-print">
+              <div class="bar-control-group" role="group" aria-label="Compare">
+                <span class="bar-control-label">Compare</span>
+                <div class="bar-views">
+                  <button type="button" data-bar-compare="previous" aria-pressed="false" title="Current thresholds vs. the previous test. Needs previous results">Previous</button>
+                  <button type="button" data-bar-compare="aided" aria-pressed="false" title="Unaided minus aided (▲ = aided better). Needs unaided and aided thresholds">Aided</button>
+                </div>
+              </div>
+              <div class="bar-control-group" role="group" aria-label="Show">
+                <span class="bar-control-label">Show</span>
+                <div class="bar-views">
+                  <button type="button" data-bar-resolution="full" aria-pressed="true" title="Each frequency">Freq</button>
+                  <button type="button" data-bar-resolution="lowMidHigh" aria-pressed="false" title="Averaged for low, mid and high frequencies">L/M/H</button>
+                  <button type="button" data-bar-resolution="PTA" aria-pressed="false" title="Pure-tone average">PTA</button>
+                </div>
+              </div>
+              <div class="bar-control-group" role="group" aria-label="Frequency averages">
+                <span
+                  class="bar-control-label"
+                  title="Air conduction averages for low (250&ndash;750 Hz), mid (1k&ndash;2k Hz) and high (3k&ndash;8k Hz) frequencies, shown in the legend"
+                  >Freq. avgs</span
+                >
+                <div class="bar-views">
+                  <button type="button" data-band-avg="off" aria-pressed="true">Off</button>
+                  <button type="button" data-band-avg="on" aria-pressed="false">On</button>
+                </div>
+              </div>
             </div>
-          </div>
-          <div class="bar-control-group" role="group" aria-label="Show">
-            <span class="bar-control-label">Show</span>
-            <div class="bar-views">
-              <button type="button" data-bar-resolution="full" aria-pressed="true" title="Each frequency">Freq</button>
-              <button type="button" data-bar-resolution="lowMidHigh" aria-pressed="false" title="Averaged for low, mid and high frequencies">L/M/H</button>
-              <button type="button" data-bar-resolution="PTA" aria-pressed="false" title="Pure-tone average">PTA</button>
-            </div>
-          </div>
-          <div class="bar-control-group" role="group" aria-label="Frequency averages">
-            <span
-              class="bar-control-label"
-              title="Air conduction averages for low (250&ndash;750 Hz), mid (1k&ndash;2k Hz) and high (3k&ndash;8k Hz) frequencies, shown in the legend"
-              >Freq. avgs</span
+            <div
+              class="bar_R grid-item right-position"
+              style="grid-column: 1; padding-right: 5px"
             >
-            <div class="bar-views">
-              <button type="button" data-band-avg="off" aria-pressed="true">Off</button>
-              <button type="button" data-band-avg="on" aria-pressed="false">On</button>
+              <div class="bar-head">
+                <span class="bar-title" id="bar_title_R">Change vs. previous</span>
+              </div>
+              <canvas id="change_R" title="Click to switch Freq / L/M/H / PTA"> </canvas>
+            </div>
+
+            <div
+              class="bar_L grid-item left-position"
+              style="grid-column: 2; padding-right: 5px"
+            >
+              <div class="bar-head">
+                <span class="bar-title" id="bar_title_L">Change vs. previous</span>
+              </div>
+              <!-- One pair of labels in the gap serves both change charts -->
+              <div class="bar-direction" aria-hidden="true">
+                <span>Better</span>
+                <span>Worse</span>
+              </div>
+              <canvas id="change_L" title="Click to switch Freq / L/M/H / PTA"> </canvas>
             </div>
           </div>
-        </div>
-        <div
-          class="bar_R grid-item right-position"
-          style="grid-column: 1; padding-right: 5px"
-        >
-          <div class="bar-head">
-            <span class="bar-title" id="bar_title_R">Change vs. previous</span>
-          </div>
-          <canvas id="change_R" title="Click to switch Freq / L/M/H / PTA"> </canvas>
-        </div>
-
-        <div
-          class="bar_L grid-item left-position"
-          style="grid-column: 2; padding-right: 5px"
-        >
-          <div class="bar-head">
-            <span class="bar-title" id="bar_title_L">Change vs. previous</span>
-          </div>
-          <!-- One pair of labels in the gap serves both change charts -->
-          <div class="bar-direction" aria-hidden="true">
-            <span>Better</span>
-            <span>Worse</span>
-          </div>
-          <canvas id="change_L" title="Click to switch Freq / L/M/H / PTA"> </canvas>
-        </div>
+        </details>
 
         <div class="legend-table-container">
           <table>
@@ -849,7 +860,21 @@
         class="report-section speech-section"
         aria-label="Speech audiometry"
       >
-        <h2 class="report-section-title">Speech Audiometry</h2>
+        <div class="report-section-title sp-title-bar">
+          <h2 class="sp-title-text">Speech Audiometry</h2>
+          <div class="bar-views view-toggle no-print" role="group" aria-label="Speech layout">
+            <button type="button" data-speech-view="ears" aria-pressed="true">Side by side</button>
+            <button type="button" data-speech-view="table" aria-pressed="false">Table</button>
+          </div>
+        </div>
+        <!-- Table view: filled from the side-by-side rows (speech.js) -->
+        <div id="speech_table_view" class="sp-table-view">
+          <div class="sp-table-pta">
+            PTA
+            <span class="sp-right">Right <span id="PTA_R_table"></span></span>
+            <span class="sp-left">Left <span id="PTA_L_table"></span></span>
+          </div>
+        </div>
         <div class="sp-ear sp-right" style="grid-column: 1">
           <div class="sp-ear-head">
             <span>Right</span>
@@ -990,6 +1015,48 @@
           <button id="crosshairOn" class="toggle-button-enabled">On</button>
           <button id="crosshairOff" class="toggle-button-disabled">Off</button>
 
+          <label
+            class="command-row-label"
+            for="sticky_cursor"
+            title="The crosshair grabs the nearest point a click would plot (a frequency at a 5 dB step) as you move past it, and clicks plot there. Needs the crosshair on."
+            >Sticky cursor</label
+          >
+          <select
+            id="sticky_cursor"
+            class="command-select command-grid-wide"
+            autocomplete="off"
+            title="Light to Noah, the strongest"
+          >
+            <option value="off">Off</option>
+            <option value="light">Light</option>
+            <option value="medium">Medium</option>
+            <option value="strong">Strong</option>
+            <option value="noah">Noah</option>
+          </select>
+
+          <span class="command-row-label" title="A dashed line at the normal cutoff">Normal line</span>
+          <button id="normLineOn" class="toggle-button-disabled">On</button>
+          <button id="normLineOff" class="toggle-button-enabled">Off</button>
+
+          <label
+            class="command-row-label"
+            for="normal_cutoff"
+            title="Where normal hearing ends: the Normal line, the bottom of Shade Norm and the top of Shade Loss"
+            >Normal cutoff</label
+          >
+          <span class="command-grid-wide command-number">
+            <input
+              type="number"
+              id="normal_cutoff"
+              min="0"
+              max="60"
+              step="5"
+              value="25"
+              autocomplete="off"
+            />
+            dB HL
+          </span>
+
           <span class="command-row-label">PTA line</span>
           <button id="annotatePTAon" class="toggle-button-enabled">On</button>
           <button id="annotatePTAoff" class="toggle-button-disabled">
@@ -1098,7 +1165,15 @@
         <button id="save_image" class="top-controls-button">DL Image</button>
       </div>
     </div>
-    <script type="module" crossorigin src="src/audiogram.js"></script>
+    <!-- The charts and the aided symbols draw their text once, at start-up,
+         so the app waits for Inter (but not for long if it can't load) -->
+    <script type="module">
+      await Promise.race([
+        document.fonts.load("500 10px Inter"),
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]).catch(() => {});
+      await import("./src/audiogram.js");
+    </script>
 
     <!-- Cloudflare Web Analytics -->
     <!-- <script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "baa96b76d0cf468ba91b4d8b9a4c561b"}'></script> -->

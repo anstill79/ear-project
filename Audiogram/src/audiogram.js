@@ -28,6 +28,8 @@ import {
   createOptionsOverlay,
   bigHz,
   hzWithEHF,
+  setStickyStrength,
+  STICKY_STRENGTHS,
 } from "./chartConfig_audiogram.js";
 
 import { initSpeech, updateSpeechPTA, getSpeechSummary } from "./speech.js";
@@ -71,12 +73,15 @@ Chart.register(CrosshairRemover);
 // Change charts under the audiograms (see refreshBarCharts). Both ears share
 // one comparison (current vs. previous, or unaided vs. aided) and one
 // breakdown (each frequency, low/mid/high, or PTA).
-const barState = { compare: null, chosenCompare: null, resolution: "full" };
+// aidedAvailable: whether the aided comparison was possible at the last
+// refresh, so the charts switch to it once, when it first becomes possible
+const barState = { compare: null, chosenCompare: null, resolution: "full", aidedAvailable: false };
 const aidedBenefit = {
   R: { full: Array(12).fill(null), lowMidHigh: [null, null, null], PTA: [null] },
   L: { full: Array(12).fill(null), lowMidHigh: [null, null, null], PTA: [null] },
 };
 const BAR_LABELS = { full: lilHz, lowMidHigh: ["Low", "Mid", "High"], PTA: ["PTA"] };
+const BAR_Y_LIMIT = 60; // change charts' default y range, +/- dB
 const BAR_SUFFIX = { full: "", lowMidHigh: " (L/M/H)", PTA: " (PTA)" };
 
 copy_data.addEventListener("click", copyData);
@@ -801,22 +806,85 @@ shade_norm_off.addEventListener("click", toggleNormShade);
 function toggleNormShade() {
   shade_norm_on.removeAttribute("class");
   shade_norm_off.removeAttribute("class");
-  if (this.id === "shade_norm_off") {
-    myChart.config.options.plugins.annotation.annotations.normAdult.yMax = 0;
-    myChart2.config.options.plugins.annotation.annotations.normAdult.yMax = 0;
-    overlayChart.config.options.plugins.annotation.annotations.normAdult.yMax = 0;
-    shade_norm_on.classList.add("toggle-button-disabled");
-    shade_norm_off.classList.add("toggle-button-enabled");
-  }
-  if (this.id === "shade_norm_on") {
-    myChart.config.options.plugins.annotation.annotations.normAdult.yMax = 25;
-    myChart2.config.options.plugins.annotation.annotations.normAdult.yMax = 25;
-    overlayChart.config.options.plugins.annotation.annotations.normAdult.yMax = 25;
-    shade_norm_off.classList.add("toggle-button-disabled");
-    shade_norm_on.classList.add("toggle-button-enabled");
-  }
+  normShadeOn = this.id === "shade_norm_on";
+  shade_norm_on.classList.add(normShadeOn ? "toggle-button-enabled" : "toggle-button-disabled");
+  shade_norm_off.classList.add(normShadeOn ? "toggle-button-disabled" : "toggle-button-enabled");
+  applyNormalRange();
+}
+
+// Normal cutoff (Controls): where normal hearing ends. It sets the Normal
+// line, the bottom of the norm shading and the top of the loss shading.
+// The cutoff and the line are kept for the next visit.
+const NORMAL_CUTOFF_DEFAULT = 25;
+let normShadeOn = true;
+let normLineOn = false;
+let normalCutoff = NORMAL_CUTOFF_DEFAULT;
+try {
+  const saved = Number(localStorage.getItem("audiogramNormalCutoff"));
+  if (localStorage.getItem("audiogramNormalCutoff") !== null && validCutoff(saved)) normalCutoff = saved;
+  normLineOn = localStorage.getItem("audiogramNormalLine") === "on";
+} catch {}
+
+function validCutoff(value) {
+  return Number.isFinite(value) && value >= 0 && value <= 60 && value % 5 === 0;
+}
+
+function applyNormalRange() {
+  [myChart, myChart2, overlayChart].forEach((chart) => {
+    const { normAdult, normLine } = chart.options.plugins.annotation.annotations;
+    normAdult.yMax = normShadeOn ? normalCutoff : 0;
+    normLine.yMin = normLine.yMax = normalCutoff;
+    normLine.display = normLineOn;
+  });
+  // Loss shading fills AC thresholds below the cutoff; the overlay shares
+  // these datasets
+  shaders.loss_fill_on.target.value = normalCutoff;
+  shaders.loss_fill_off.target.value = normalCutoff;
+  [myChart, myChart2].forEach((chart) => (chart.config.data.datasets[0].fill.target.value = normalCutoff));
+  normal_cutoff.value = normalCutoff;
+  normLineOn_button.className = normLineOn ? "toggle-button-enabled" : "toggle-button-disabled";
+  normLineOff.className = normLineOn ? "toggle-button-disabled" : "toggle-button-enabled";
   updateCharts();
 }
+
+const normLineOn_button = document.getElementById("normLineOn");
+function setNormLine(on) {
+  normLineOn = on;
+  try {
+    localStorage.setItem("audiogramNormalLine", on ? "on" : "off");
+  } catch {}
+  applyNormalRange();
+}
+normLineOn_button.addEventListener("click", () => setNormLine(true));
+normLineOff.addEventListener("click", () => setNormLine(false));
+
+normal_cutoff.addEventListener("change", () => {
+  // Typed values snap to the 5 dB grid and stay in range
+  const value = Math.min(60, Math.max(0, Math.round(Number(normal_cutoff.value) / 5) * 5));
+  normalCutoff = Number.isFinite(value) ? value : NORMAL_CUTOFF_DEFAULT;
+  try {
+    localStorage.setItem("audiogramNormalCutoff", String(normalCutoff));
+  } catch {}
+  applyNormalRange();
+});
+
+// Sticky cursor strength (Controls), kept for the next visit. It works
+// through the crosshair, so it's unavailable while the crosshair is off.
+function setSticky(name) {
+  const strength = name in STICKY_STRENGTHS ? name : "off";
+  setStickyStrength(strength);
+  sticky_cursor.value = strength;
+  try {
+    localStorage.setItem("audiogramStickyCursor", strength);
+  } catch {}
+}
+sticky_cursor.addEventListener("change", () => setSticky(sticky_cursor.value));
+try {
+  setSticky(localStorage.getItem("audiogramStickyCursor") ?? "off");
+} catch {
+  setSticky("off");
+}
+
 crosshairOn.addEventListener("click", toggleCrosshair);
 crosshairOff.addEventListener("click", toggleCrosshair);
 function toggleCrosshair() {
@@ -832,6 +900,7 @@ function toggleCrosshair() {
     crosshairOn.classList.add("toggle-button-disabled");
     crosshairOff.classList.add("toggle-button-enabled");
     userPrefs.crosshairFlag = "off";
+    sticky_cursor.disabled = true;
   }
   if (this.id === "crosshairOn") {
     myChart.config.options.plugins.audiogramCrosshair = crosshairOptions.audioRight;
@@ -842,6 +911,7 @@ function toggleCrosshair() {
     crosshairOn.classList.add("toggle-button-enabled");
     crosshairOff.classList.add("toggle-button-disabled");
     userPrefs.crosshairFlag = "on";
+    sticky_cursor.disabled = false;
   }
   updateCharts();
 }
@@ -896,7 +966,7 @@ function calcChange(index, ear) {
       audiogramData.thresh_AC_L[index] === null ||
       audiogramData.interOctTested_AC_L[index] === 0
     )
-      audiogramData.changeDetails.change_R.splice(index, 1, null);
+      audiogramData.changeDetails.change_L.splice(index, 1, null);
   }
 
   let threshOld =
@@ -1414,6 +1484,9 @@ document.querySelectorAll("[data-toggle-panel]").forEach((button) => {
 copy_ear_right.addEventListener("click", copyEar);
 copy_ear_left.addEventListener("click", copyEar);
 function copyEar() {
+  // Back to plotting first, so the transducer being copied shows as selected
+  // while the confirm dialog is up
+  setPen(false);
   let ear;
   if (this.id === "copy_ear_right") {
     ear = "R";
@@ -1647,6 +1720,7 @@ function annotatePTA() {
     myChart2.options.plugins.annotation.annotations.labelPTA.display = false;
     overlayChart.options.plugins.annotation.annotations.labelPTA_R.display = false;
     overlayChart.options.plugins.annotation.annotations.labelPTA_L.display = false;
+    aidedPTALabels().forEach(({ label }) => (label.display = false));
     showPTALegend(false);
     updateCharts();
     return;
@@ -1685,7 +1759,54 @@ function annotatePTA() {
     label.content = source.content;
     label.yAdjust = yAdjust;
   });
+
+  // Aided PTA: each chart places its aided labels after the PTA labels, and
+  // hides one while it would overlap a label already there
+  const aidedPTA = {
+    R: calcPTA(audiogramData.thresh_Aided_R, audiogramData.interOctTested_Aided_R),
+    L: calcPTA(audiogramData.thresh_Aided_L, audiogramData.interOctTested_Aided_L),
+  };
+  const placed = new Map([
+    [myChart, [labelR]],
+    [myChart2, [labelL]],
+    [overlayChart, [overlayLabels.labelPTA_R, overlayLabels.labelPTA_L]],
+  ]);
+  aidedPTALabels().forEach(({ chart, ear, label }) => {
+    const pta = aidedPTA[ear];
+    label.yAdjust = 0;
+    if (pta === undefined) {
+      label.display = false;
+      return;
+    }
+    label.yValue = pta;
+    // The mark goes on the number: "Aided*" wouldn't fit beside the plot
+    label.content = ["Aided", Math.round(pta) + ptaMark()];
+    const others = placed.get(chart).filter((other) => other.display);
+    label.display = others.every((other) => labelGap(chart, label, other) >= PTA_LABEL_HEIGHT);
+    if (label.display) others.push(label);
+    placed.set(chart, others);
+  });
   updateCharts();
+}
+
+// Room each two-line PTA label needs, in screen pixels, to read cleanly
+const PTA_LABEL_HEIGHT = 26;
+
+function aidedPTALabels() {
+  const split = (chart, ear) => ({ chart, ear, label: chart.options.plugins.annotation.annotations.labelPTA_Aided });
+  const overlay = (ear) => ({
+    chart: overlayChart,
+    ear,
+    label: overlayChart.options.plugins.annotation.annotations[`labelPTA_Aided_${ear}`],
+  });
+  return [split(myChart, "R"), split(myChart2, "L"), overlay("R"), overlay("L")];
+}
+
+// Vertical distance between two labels on screen, on the chart they're on
+function labelGap(chart, a, b) {
+  const { y } = chart.scales;
+  const pxPerDb = Math.abs(y.getPixelForValue(1) - y.getPixelForValue(0)) || 350 / 130;
+  return Math.abs((a.yValue - b.yValue) * pxPerDb + (a.yAdjust ?? 0) - (b.yAdjust ?? 0));
 }
 
 function LMH(array, ear) {
@@ -1793,6 +1914,11 @@ function barSeries(ear) {
 function refreshBarCharts() {
   calcAidedBenefit("R");
   calcAidedBenefit("L");
+  // Once both unaided and aided thresholds are on the chart, show the aided
+  // benefit; the user can still pick Previous afterwards
+  const aidedAvailable = compareAvailable("aided");
+  if (aidedAvailable && !barState.aidedAvailable) barState.chosenCompare = "aided";
+  barState.aidedAvailable = aidedAvailable;
   const order = [barState.chosenCompare, "previous", "aided"].filter(Boolean);
   barState.compare = order.find(compareAvailable) ?? null;
 
@@ -1807,6 +1933,20 @@ function refreshBarCharts() {
     chart.config.data.datasets[0].backgroundColor = colors;
     chart.config.data.labels = BAR_LABELS[barState.resolution];
     document.getElementById(`bar_title_${ear}`).textContent = barTitle();
+  });
+
+  // Both charts share one symmetric y range: the usual +/-60 dB, widened in
+  // 10 dB steps only when a bar on either chart would run past it
+  const largest = Math.max(
+    0,
+    ...[myChart3, myChart4].flatMap((chart) =>
+      chart.config.data.datasets[0].data.filter((v) => v !== null).map(Math.abs)
+    )
+  );
+  const limit = Math.max(BAR_Y_LIMIT, Math.ceil(largest / 10) * 10);
+  [myChart3, myChart4].forEach((chart) => {
+    chart.options.scales.y.min = -limit;
+    chart.options.scales.y.max = limit;
   });
 
   document.querySelectorAll("[data-bar-compare]").forEach((button) => {
@@ -1963,7 +2103,9 @@ function fillInLegend() {
   }
 }
 
-window.onload = () => {
+// index.html imports this module once Inter has loaded, which can be after
+// the page's load event, so run now if that has already happened
+function onPageLoad() {
   toggleTransducer("AC");
   selectOverlayEar("R");
   try {
@@ -1976,10 +2118,13 @@ window.onload = () => {
     if (localStorage.getItem("audiogramBandAverages") === "on") setBandAverages(true);
   } catch {}
   refreshMaskingAssistant();
+  applyNormalRange();
   toggleData(5);
   toggleData(6);
   fillInLegendPrevDate();
-};
+}
+if (document.readyState === "complete") onPageLoad();
+else window.addEventListener("load", onPageLoad);
 
 // Keep the crosshair off the printout, then put the user's setting back
 let restoreCrosshairAfterPrint = false;

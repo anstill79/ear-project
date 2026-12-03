@@ -1,3 +1,10 @@
+@font-face {
+  font-family: "Inter";
+  src: url("/Font/Inter-VariableFont_slnt,wght.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 @view-transition {
   navigation: auto;
 }
@@ -36,7 +43,7 @@
   width: 280px;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-weight: normal;
   font-size: 12px;
   color: #333;
@@ -56,7 +63,7 @@
   color: #333;
   background-color: #f8f8f8;
   border-bottom: 1px solid #e0e0e0;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
 }
 
 .command-section {
@@ -96,6 +103,34 @@
   margin-bottom: 0;
 }
 
+/* A select or number in the toggle grid takes both button columns, at
+   their width: it mustn't widen them and split the On / Off pairs */
+.command-grid-wide {
+  grid-column: span 2;
+  contain: inline-size;
+  width: 100%;
+  min-width: 0;
+}
+
+.command-number {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #666;
+}
+
+.command-number input {
+  width: 42px;
+  height: 24px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+}
+
 .command-slider-row {
   display: flex;
   align-items: center;
@@ -123,7 +158,7 @@
   width: 100%;
   height: 26px;
   font-size: 12px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   border: 1px solid #bbb;
   border-radius: 4px;
   padding: 0 4px;
@@ -140,7 +175,7 @@
   cursor: pointer;
   background: white;
   font-size: 12px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   color: #444;
   border: 1px solid #bbb;
   border-radius: 4px;
@@ -160,7 +195,7 @@
 .toggle-button-enabled {
   height: 24px;
   width: 42px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 11px;
   border: 1px solid #bbb;
   cursor: pointer;
@@ -220,7 +255,7 @@
 .info-group-title {
   align-self: center;
   min-width: 56px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -244,7 +279,7 @@
   border: none;
   border-bottom: 1px solid #ccc;
   background: transparent;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 13px;
   color: #333;
 }
@@ -349,7 +384,7 @@
     gap: 8px;
     padding: 5px 8px;
     border-radius: 4px;
-    font-family: Rubik, sans-serif;
+    font-family: Inter, sans-serif;
     font-size: 13px;
     color: #333;
   }
@@ -387,8 +422,16 @@
 
 .top-controls-container-item {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
+}
+
+/* AC / BC / Aided / Pen / Highlight: a little tighter than other buttons so
+   the row fits beside the view controls */
+.top-controls-container-item .button_T,
+.top-controls-container-item .button_U {
+  min-width: 44px;
+  padding: 0 8px;
 }
 
 .top-controls-container button {
@@ -429,7 +472,7 @@
   background: white
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23666' stroke-width='1.3'/%3E%3C/svg%3E")
     no-repeat right 9px center;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 12px;
   color: #555;
   cursor: pointer;
@@ -466,7 +509,7 @@
 
 .control-label {
   font-size: 10px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-weight: normal;
   color: #888;
   line-height: 1;
@@ -489,7 +532,7 @@ select {
   padding: 1px;
   text-align: left;
   border-width: 0px;
-  font-family: Rubik;
+  font-family: Inter, sans-serif;
   font-weight: normal;
   font-size: 10px;
   color: #808080;
@@ -520,7 +563,7 @@ select {
   border-bottom: 1px solid #e2e2e2;
   border-radius: 8px 8px 0 0;
   background-color: #f6f7f9;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.6px;
@@ -539,9 +582,190 @@ select {
   --sp-bin-tint: rgba(90, 40, 150, 0.07);
   --sp-bin-line: rgba(90, 40, 150, 0.4);
   row-gap: 10px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 12px;
   color: #444;
+}
+
+/* Title bar with the Side by side / Table toggle at its right */
+.sp-title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.sp-title-text {
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.sp-title-bar .view-toggle {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: normal;
+}
+
+/* ---- Table view (speech.js): replaces the ear panels and aided group ---- */
+.sp-table-view {
+  display: none;
+}
+
+.speech-section.sp-table-mode .sp-table-view {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.speech-section.sp-table-mode > .sp-ear,
+.speech-section.sp-table-mode > .sp-group {
+  display: none;
+}
+
+.sp-table-pta {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  color: #888;
+}
+
+.sp-table-pta .sp-right {
+  color: var(--sp-right);
+}
+
+.sp-table-pta .sp-left {
+  color: var(--sp-left);
+}
+
+.sp-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sp-table th,
+.sp-table td {
+  width: auto;
+  padding: 2px 4px;
+  border: none;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  vertical-align: middle;
+}
+
+.sp-table thead th {
+  font-size: 10px;
+  font-weight: normal;
+  color: #aaa;
+  text-align: center;
+  border-bottom: 1px solid #ddd;
+}
+
+/* Ear | Test | List | Score | Level | Mask | Mode | actions */
+.sp-table thead th:nth-child(1) { width: 62px; text-align: left; }
+.sp-table thead th:nth-child(2) { width: 84px; }
+.sp-table thead th:nth-child(3) { width: auto; }
+.sp-table thead th:nth-child(4) { width: 80px; }
+.sp-table thead th:nth-child(5) { width: 84px; }
+.sp-table thead th:nth-child(6) { width: 44px; }
+.sp-table thead th:nth-child(7) { width: 82px; }
+.sp-table thead th:nth-child(8) { width: 40px; }
+
+/* Group header rows take the side-by-side blocks' colors */
+.sp-table-group th {
+  padding-top: 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--sp-group-line, #ddd);
+}
+
+.sp-table tbody[data-kind="thresh"] { --sp-group-line: #b8c3d1; --sp-group-title: #4f6075; }
+.sp-table tbody[data-kind="wr"] { --sp-group-line: #d9c9a0; --sp-group-title: #7a6838; }
+.sp-table tbody[data-kind="aided"] { --sp-group-line: #c9c9c9; --sp-group-title: #555; }
+
+.sp-table-group-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--sp-group-title, #666);
+}
+
+.sp-table-add {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: normal;
+}
+
+.sp-table-add-label {
+  font-size: 10px;
+  color: #aaa;
+}
+
+.sp-table-add-btn {
+  height: 18px;
+  padding: 0 7px;
+  border: 1px solid #ccc;
+  border-radius: 9px;
+  background: white;
+  font-family: Inter, sans-serif;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.sp-table-add-btn:hover {
+  border-color: #888;
+}
+
+.sp-table-add-btn.sp-right { color: var(--sp-right); }
+.sp-table-add-btn.sp-left { color: var(--sp-left); }
+.sp-table-add-btn.sp-bin { color: var(--sp-bin); }
+
+.sp-table-row td {
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.sp-table-ear {
+  font-weight: 500;
+  text-align: left;
+}
+
+.sp-table-ear.sp-right { color: var(--sp-right); }
+.sp-table-ear.sp-left { color: var(--sp-left); }
+.sp-table-ear.sp-bin { color: var(--sp-bin); }
+
+.sp-table-test,
+.sp-table-mask,
+.sp-table-mode {
+  text-align: center;
+  color: #666;
+}
+
+.sp-table-level {
+  white-space: nowrap;
+}
+
+.sp-table-level .sp-meta {
+  width: 36px;
+}
+
+.sp-table-unit {
+  margin-left: 2px;
+  font-size: 10px;
+  color: #aaa;
+}
+
+.sp-table-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sp-table-row.sp-armed td {
+  background-color: rgba(200, 0, 0, 0.06);
 }
 
 .sp-section-title {
@@ -786,7 +1010,7 @@ select {
   border-bottom: 1px solid #ddd;
   border-radius: 0;
   background: transparent;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 11px;
   color: #666;
   text-align: center;
@@ -880,7 +1104,7 @@ th,
 td {
   width: 40px;
   font-size: 10px;
-  font-family: Rubik;
+  font-family: Inter, sans-serif;
   font-weight: normal;
   border: solid;
   border-width: 1px;
@@ -951,7 +1175,7 @@ body {
 h1 {
   text-align: center;
   color: black;
-  font-family: Rubik;
+  font-family: Inter, sans-serif;
   font-weight: normal;
   font-size: 28px;
   height: 8px;
@@ -960,13 +1184,13 @@ h1 {
 }
 
 a {
-  font-family: Roboto;
+  font-family: Inter, sans-serif;
 }
 
 h3 {
   text-align: center;
   color: black;
-  font-family: Rubik;
+  font-family: Inter, sans-serif;
   font-weight: normal;
   font-size: 20px;
   margin: 4px;
@@ -990,7 +1214,7 @@ h3 {
   color: black;
   border-radius: 0px;
   font-weight: normal;
-  font-family: Roboto;
+  font-family: Inter, sans-serif;
   padding: 0px;
   align-self: center;
   justify-self: center;
@@ -1059,7 +1283,7 @@ h3 {
   width: auto;
   height: 22px;
   padding: 0 10px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 12px;
   border-radius: 4px;
   white-space: nowrap;
@@ -1078,6 +1302,32 @@ h3 {
   display: none;
 }
 
+/* Change charts: open on load, with their own pill to hide them. A closed
+   panel stays off the printout too. */
+.change-panel {
+  grid-column: 1 / -1;
+}
+
+.change-panel > summary.button-row-summary {
+  display: flex;
+}
+
+.change-panel[open] > .button-row-summary {
+  background-color: #f2f2f2;
+  border-color: #999;
+}
+
+.change-panel[open] > .button-row-summary::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+
+/* The two charts line up under their audiograms, as when they sat in the
+   page grid */
+.change-panel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .button-row-summary {
   list-style: none;
   cursor: pointer;
@@ -1092,7 +1342,7 @@ h3 {
   border-radius: 12px;
   background-color: white;
   font-size: 12px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   color: #555;
   user-select: none;
   transition:
@@ -1168,6 +1418,12 @@ h3 {
   background-color: currentColor;
 }
 
+/* Masking assistant: a square (the masked AC symbol) instead of the speech
+   dots' circle; it fills in when on, like the circle */
+.masking-assistant-toggle::after {
+  border-radius: 1px;
+}
+
 /* Masking assistant: amber, the color of its cross-hearing halos */
 .masking-assistant-toggle[aria-pressed="true"],
 .masking-assistant-toggle[aria-pressed="true"]:hover {
@@ -1180,7 +1436,7 @@ h3 {
   grid-column: 1 / -1;
   justify-self: center;
   margin: 0 0 4px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 11px;
   color: #666;
 }
@@ -1364,10 +1620,28 @@ h3 {
   display: flex;
 }
 
+/* The ear picker is for plotting: drawing tools take its place */
+.grid-container.pen-on .ear-select {
+  display: none;
+}
+
+/* While drawing, the pen or highlighter is the live control: it takes the
+   active border (.button_U) and the transducer button looks like the rest */
 .pen-button[aria-pressed="true"] {
-  border: 1.5px solid #b08900;
-  background-color: #fff4c2;
+  border: 1.5px solid #333;
+  background-color: white;
   color: #333;
+  box-shadow:
+    rgba(0, 0, 0, 0.16) 0px 1px 2px,
+    rgb(51, 51, 51) 0px 0px 0px 1px;
+  transition-duration: 0.2s;
+}
+
+.grid-container.pen-on .top-controls-container .button_U {
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  background-color: rgb(0, 0, 0, 0.01);
+  color: rgb(0, 0, 0, 0.7);
+  box-shadow: none;
 }
 
 /* The highlighter button carries a stripe of the current highlight color */
@@ -1482,7 +1756,7 @@ h3 {
 /* Change charts: shared Compare / Show controls, and a printed title per chart */
 .bar-head {
   padding: 0 4px 2px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   text-align: center;
 }
 
@@ -1508,7 +1782,7 @@ h3 {
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 10px;
   color: #777;
   pointer-events: none;
@@ -1521,7 +1795,7 @@ h3 {
   justify-content: center;
   gap: 6px 20px;
   padding: 6px 0 2px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
 }
 
 .bar-control-group {
@@ -1547,7 +1821,7 @@ h3 {
   border: none;
   border-left: 1px solid #ddd;
   background: white;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   font-size: 10px;
   color: #666;
   cursor: pointer;
@@ -1676,7 +1950,7 @@ h3 {
   height: 26px;
   background: white;
   font-size: 13px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   color: rgb(0, 0, 0, 0.7);
   padding: 0 10px;
   border: 1px solid rgba(0, 0, 0, 0.35);
@@ -1696,7 +1970,7 @@ h3 {
   height: 26px;
   background: white;
   font-size: 13px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   padding: 0 10px;
   border: 1.5px solid #333;
   transition-duration: 0.2s;
@@ -1827,6 +2101,17 @@ h3 {
     display: none;
   }
 
+  /* Table view prints only the rows and groups with results */
+  .sp-table-row.sp-table-empty,
+  .sp-table-group-empty {
+    display: none;
+  }
+
+  .sp-table th:last-child,
+  .sp-table td:last-child {
+    display: none;
+  }
+
   .button_T,
   .button_U {
     visibility: hidden;
@@ -1849,7 +2134,7 @@ h3 {
   grid-column: 1 / -1;
   justify-self: center;
   padding: 4px 12px;
-  font: 11px Rubik, sans-serif;
+  font: 11px Inter, sans-serif;
   color: #444;
   background: white;
   border: 1px solid #bbb;
@@ -1873,7 +2158,7 @@ h3 {
   padding: 0;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
-  font-family: Rubik, sans-serif;
+  font-family: Inter, sans-serif;
   background: white;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
 }

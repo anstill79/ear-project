@@ -159,7 +159,7 @@ export function adjustAllAidedPointSizes() {
   AidedSymbol_R.width = canvasSize;
   AidedSymbol_R.height = canvasSize;
   const ctxR = AidedSymbol_R.getContext("2d");
-  ctxR.font = `bold ${fontSize}px Rubik, sans-serif`;
+  ctxR.font = `bold ${fontSize}px Inter, sans-serif`;
   ctxR.fillStyle = "rgb(255, 0, 0)";
   ctxR.textAlign = "center";
   ctxR.textBaseline = "middle";
@@ -168,7 +168,7 @@ export function adjustAllAidedPointSizes() {
   AidedSymbol_L.width = canvasSize;
   AidedSymbol_L.height = canvasSize;
   const ctxL = AidedSymbol_L.getContext("2d");
-  ctxL.font = `bold ${fontSize}px Rubik, sans-serif`;
+  ctxL.font = `bold ${fontSize}px Inter, sans-serif`;
   ctxL.fillStyle = "rgb(0, 0, 255)";
   ctxL.textAlign = "center";
   ctxL.textBaseline = "middle";
@@ -178,7 +178,7 @@ export function adjustAllAidedPointSizes() {
   AidedNR_Symbol_R.height = canvasSize;
   const ctxNR_R = AidedNR_Symbol_R.getContext("2d");
   ctxNR_R.globalAlpha = 0.35;
-  ctxNR_R.font = `bold ${fontSize}px Rubik, sans-serif`;
+  ctxNR_R.font = `bold ${fontSize}px Inter, sans-serif`;
   ctxNR_R.fillStyle = "rgb(255, 0, 0)";
   ctxNR_R.textAlign = "center";
   ctxNR_R.textBaseline = "middle";
@@ -188,7 +188,7 @@ export function adjustAllAidedPointSizes() {
   AidedNR_Symbol_L.height = canvasSize;
   const ctxNR_L = AidedNR_Symbol_L.getContext("2d");
   ctxNR_L.globalAlpha = 0.35;
-  ctxNR_L.font = `bold ${fontSize}px Rubik, sans-serif`;
+  ctxNR_L.font = `bold ${fontSize}px Inter, sans-serif`;
   ctxNR_L.fillStyle = "rgb(0, 0, 255)";
   ctxNR_L.textAlign = "center";
   ctxNR_L.textBaseline = "middle";

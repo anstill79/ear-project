@@ -66,6 +66,7 @@ function addSurface(target) {
   new ResizeObserver(() => resize(surface)).observe(target);
 
   let stroke = null;
+  let anchor = null; // index of the point a Shift-held straight segment starts from
   const pointAt = (event) => {
     const rect = canvas.getBoundingClientRect();
     return [event.clientX - rect.left, event.clientY - rect.top];
@@ -85,10 +86,25 @@ function addSurface(target) {
   });
   canvas.addEventListener("pointermove", (event) => {
     if (!stroke) return;
-    stroke.points.push(pointAt(event));
+    const point = pointAt(event);
+    if (event.shiftKey) {
+      // Shift: a straight line from where Shift was first held, along
+      // whichever axis the drag has moved further in
+      if (anchor === null) anchor = stroke.points.length - 1;
+      const [x0, y0] = stroke.points[anchor];
+      const [x, y] = point;
+      stroke.points.length = anchor + 1;
+      stroke.points.push(Math.abs(x - x0) >= Math.abs(y - y0) ? [x, y0] : [x0, y]);
+    } else {
+      anchor = null;
+      stroke.points.push(point);
+    }
     redraw(surface);
   });
-  const end = () => (stroke = null);
+  const end = () => {
+    stroke = null;
+    anchor = null;
+  };
   canvas.addEventListener("pointerup", end);
   canvas.addEventListener("pointercancel", end);
 }
