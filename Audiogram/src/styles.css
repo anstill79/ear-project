@@ -387,8 +387,16 @@
 
 .top-controls-container-item {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
+}
+
+/* AC / BC / Aided / Pen / Highlight: a little tighter than other buttons so
+   the row fits beside the view controls */
+.top-controls-container-item .button_T,
+.top-controls-container-item .button_U {
+  min-width: 44px;
+  padding: 0 8px;
 }
 
 .top-controls-container button {
@@ -1364,10 +1372,28 @@ h3 {
   display: flex;
 }
 
+/* The ear picker is for plotting: drawing tools take its place */
+.grid-container.pen-on .ear-select {
+  display: none;
+}
+
+/* While drawing, the pen or highlighter is the live control: it takes the
+   active border (.button_U) and the transducer button looks like the rest */
 .pen-button[aria-pressed="true"] {
-  border: 1.5px solid #b08900;
-  background-color: #fff4c2;
+  border: 1.5px solid #333;
+  background-color: white;
   color: #333;
+  box-shadow:
+    rgba(0, 0, 0, 0.16) 0px 1px 2px,
+    rgb(51, 51, 51) 0px 0px 0px 1px;
+  transition-duration: 0.2s;
+}
+
+.grid-container.pen-on .top-controls-container .button_U {
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  background-color: rgb(0, 0, 0, 0.01);
+  color: rgb(0, 0, 0, 0.7);
+  box-shadow: none;
 }
 
 /* The highlighter button carries a stripe of the current highlight color */
