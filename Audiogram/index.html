@@ -694,58 +694,65 @@
         </details>
 
         <div class="spacer2" style="grid-column: 1"></div>
-        <div class="bar-controls no-print">
-          <div class="bar-control-group" role="group" aria-label="Compare">
-            <span class="bar-control-label">Compare</span>
-            <div class="bar-views">
-              <button type="button" data-bar-compare="previous" aria-pressed="false" title="Current thresholds vs. the previous test. Needs previous results">Previous</button>
-              <button type="button" data-bar-compare="aided" aria-pressed="false" title="Unaided minus aided (▲ = aided better). Needs unaided and aided thresholds">Aided</button>
+        <!-- Change charts: shown on load; the pill hides them (and keeps them
+             off the printout) -->
+        <details id="change_panel" class="button-row-details change-panel" open>
+          <summary class="button-row-summary no-print">Change charts</summary>
+          <div class="change-panel-grid">
+            <div class="bar-controls no-print">
+              <div class="bar-control-group" role="group" aria-label="Compare">
+                <span class="bar-control-label">Compare</span>
+                <div class="bar-views">
+                  <button type="button" data-bar-compare="previous" aria-pressed="false" title="Current thresholds vs. the previous test. Needs previous results">Previous</button>
+                  <button type="button" data-bar-compare="aided" aria-pressed="false" title="Unaided minus aided (▲ = aided better). Needs unaided and aided thresholds">Aided</button>
+                </div>
+              </div>
+              <div class="bar-control-group" role="group" aria-label="Show">
+                <span class="bar-control-label">Show</span>
+                <div class="bar-views">
+                  <button type="button" data-bar-resolution="full" aria-pressed="true" title="Each frequency">Freq</button>
+                  <button type="button" data-bar-resolution="lowMidHigh" aria-pressed="false" title="Averaged for low, mid and high frequencies">L/M/H</button>
+                  <button type="button" data-bar-resolution="PTA" aria-pressed="false" title="Pure-tone average">PTA</button>
+                </div>
+              </div>
+              <div class="bar-control-group" role="group" aria-label="Frequency averages">
+                <span
+                  class="bar-control-label"
+                  title="Air conduction averages for low (250&ndash;750 Hz), mid (1k&ndash;2k Hz) and high (3k&ndash;8k Hz) frequencies, shown in the legend"
+                  >Freq. avgs</span
+                >
+                <div class="bar-views">
+                  <button type="button" data-band-avg="off" aria-pressed="true">Off</button>
+                  <button type="button" data-band-avg="on" aria-pressed="false">On</button>
+                </div>
+              </div>
             </div>
-          </div>
-          <div class="bar-control-group" role="group" aria-label="Show">
-            <span class="bar-control-label">Show</span>
-            <div class="bar-views">
-              <button type="button" data-bar-resolution="full" aria-pressed="true" title="Each frequency">Freq</button>
-              <button type="button" data-bar-resolution="lowMidHigh" aria-pressed="false" title="Averaged for low, mid and high frequencies">L/M/H</button>
-              <button type="button" data-bar-resolution="PTA" aria-pressed="false" title="Pure-tone average">PTA</button>
-            </div>
-          </div>
-          <div class="bar-control-group" role="group" aria-label="Frequency averages">
-            <span
-              class="bar-control-label"
-              title="Air conduction averages for low (250&ndash;750 Hz), mid (1k&ndash;2k Hz) and high (3k&ndash;8k Hz) frequencies, shown in the legend"
-              >Freq. avgs</span
+            <div
+              class="bar_R grid-item right-position"
+              style="grid-column: 1; padding-right: 5px"
             >
-            <div class="bar-views">
-              <button type="button" data-band-avg="off" aria-pressed="true">Off</button>
-              <button type="button" data-band-avg="on" aria-pressed="false">On</button>
+              <div class="bar-head">
+                <span class="bar-title" id="bar_title_R">Change vs. previous</span>
+              </div>
+              <canvas id="change_R" title="Click to switch Freq / L/M/H / PTA"> </canvas>
+            </div>
+
+            <div
+              class="bar_L grid-item left-position"
+              style="grid-column: 2; padding-right: 5px"
+            >
+              <div class="bar-head">
+                <span class="bar-title" id="bar_title_L">Change vs. previous</span>
+              </div>
+              <!-- One pair of labels in the gap serves both change charts -->
+              <div class="bar-direction" aria-hidden="true">
+                <span>Better</span>
+                <span>Worse</span>
+              </div>
+              <canvas id="change_L" title="Click to switch Freq / L/M/H / PTA"> </canvas>
             </div>
           </div>
-        </div>
-        <div
-          class="bar_R grid-item right-position"
-          style="grid-column: 1; padding-right: 5px"
-        >
-          <div class="bar-head">
-            <span class="bar-title" id="bar_title_R">Change vs. previous</span>
-          </div>
-          <canvas id="change_R" title="Click to switch Freq / L/M/H / PTA"> </canvas>
-        </div>
-
-        <div
-          class="bar_L grid-item left-position"
-          style="grid-column: 2; padding-right: 5px"
-        >
-          <div class="bar-head">
-            <span class="bar-title" id="bar_title_L">Change vs. previous</span>
-          </div>
-          <!-- One pair of labels in the gap serves both change charts -->
-          <div class="bar-direction" aria-hidden="true">
-            <span>Better</span>
-            <span>Worse</span>
-          </div>
-          <canvas id="change_L" title="Click to switch Freq / L/M/H / PTA"> </canvas>
-        </div>
+        </details>
 
         <div class="legend-table-container">
           <table>

@@ -1086,6 +1086,32 @@ h3 {
   display: none;
 }
 
+/* Change charts: open on load, with their own pill to hide them. A closed
+   panel stays off the printout too. */
+.change-panel {
+  grid-column: 1 / -1;
+}
+
+.change-panel > summary.button-row-summary {
+  display: flex;
+}
+
+.change-panel[open] > .button-row-summary {
+  background-color: #f2f2f2;
+  border-color: #999;
+}
+
+.change-panel[open] > .button-row-summary::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+
+/* The two charts line up under their audiograms, as when they sat in the
+   page grid */
+.change-panel-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .button-row-summary {
   list-style: none;
   cursor: pointer;

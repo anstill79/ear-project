@@ -896,7 +896,7 @@ function calcChange(index, ear) {
       audiogramData.thresh_AC_L[index] === null ||
       audiogramData.interOctTested_AC_L[index] === 0
     )
-      audiogramData.changeDetails.change_R.splice(index, 1, null);
+      audiogramData.changeDetails.change_L.splice(index, 1, null);
   }
 
   let threshOld =
