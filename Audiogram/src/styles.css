@@ -1616,6 +1616,30 @@ h3 {
   display: none;
 }
 
+/* Shift tip beside Undo / Clear: a key cap whose tooltip explains it */
+.pen-shift-hint {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1px solid #bbb;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: white;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: center;
+  color: #777;
+  cursor: help;
+}
+
+.pen-shift-hint:focus-visible {
+  outline: 2px solid #3277df;
+  outline-offset: 1px;
+}
+
 .grid-container.pen-on .pen-tools {
   display: flex;
 }
