@@ -85,6 +85,14 @@
             >
               Pen
             </button>
+            <button
+              id="highlighter_button"
+              class="button_T pen-button highlighter-button"
+              aria-pressed="false"
+              title="Highlight on the charts without plotting"
+            >
+              Highlight
+            </button>
           </div>
           <div class="tool-row">
             <div
@@ -99,6 +107,13 @@
             <div class="pen-tools" role="group" aria-label="Pen">
               <button id="pen_undo" class="button_T">Undo</button>
               <button id="pen_clear" class="button_T">Clear</button>
+            </div>
+            <div class="highlight-colors" role="group" aria-label="Highlighter color">
+              <button type="button" class="highlight-swatch" data-color="#ffe600" title="Yellow" aria-label="Yellow"></button>
+              <button type="button" class="highlight-swatch" data-color="#7cf05a" title="Green" aria-label="Green"></button>
+              <button type="button" class="highlight-swatch" data-color="#ff6ec7" title="Pink" aria-label="Pink"></button>
+              <button type="button" class="highlight-swatch" data-color="#5ac8ff" title="Blue" aria-label="Blue"></button>
+              <input type="color" id="highlight_custom" class="highlight-custom" title="Other color" aria-label="Other highlighter color" />
             </div>
           </div>
         </div>

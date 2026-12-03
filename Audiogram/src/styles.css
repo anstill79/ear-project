@@ -1370,6 +1370,62 @@ h3 {
   color: #333;
 }
 
+/* The highlighter button carries a stripe of the current highlight color */
+.highlighter-button {
+  background-image: linear-gradient(
+    transparent 62%,
+    color-mix(in srgb, var(--highlight, #ffe600) 55%, transparent) 62%,
+    color-mix(in srgb, var(--highlight, #ffe600) 55%, transparent) 88%,
+    transparent 88%
+  );
+}
+
+/* Highlighter colors: shown beside Undo / Clear while highlighting */
+.highlight-colors {
+  display: none;
+  align-items: center;
+  gap: 5px;
+}
+
+.grid-container.highlighter-on .highlight-colors {
+  display: flex;
+}
+
+.highlight-swatch,
+.highlight-custom {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  border-radius: 50%;
+  cursor: pointer;
+  flex: none;
+}
+
+.highlight-swatch {
+  background: var(--swatch);
+}
+
+.highlight-custom {
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  overflow: hidden;
+}
+
+/* Hide the native swatch: the rainbow says "any color" */
+.highlight-custom::-webkit-color-swatch-wrapper {
+  padding: 0;
+  opacity: 0;
+}
+.highlight-custom::-moz-color-swatch {
+  opacity: 0;
+}
+
+.highlight-swatch[aria-pressed="true"],
+.highlight-custom.is-selected {
+  outline: 2px solid #333;
+  outline-offset: 1px;
+}
+
 /* Pen layer over each chart: ignores the pointer until the pen is on */
 .pen-wrap {
   position: relative;
