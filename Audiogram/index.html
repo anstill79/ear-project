@@ -85,7 +85,7 @@
               id="pen_button"
               class="button_T pen-button"
               aria-pressed="false"
-              title="Draw on the charts without plotting"
+              title="Draw on the charts without plotting. Hold Shift while dragging for a straight horizontal or vertical line"
             >
               Pen
             </button>
@@ -93,7 +93,7 @@
               id="highlighter_button"
               class="button_T pen-button highlighter-button"
               aria-pressed="false"
-              title="Highlight on the charts without plotting"
+              title="Highlight on the charts without plotting. Hold Shift while dragging for a straight horizontal or vertical line"
             >
               Highlight
             </button>
@@ -111,6 +111,13 @@
             <div class="pen-tools" role="group" aria-label="Pen">
               <button id="pen_undo" class="button_T">Undo</button>
               <button id="pen_clear" class="button_T">Clear</button>
+              <kbd
+                class="pen-shift-hint"
+                tabindex="0"
+                title="Hold Shift while dragging to draw a straight horizontal or vertical line"
+                aria-label="Tip: hold Shift while dragging to draw a straight horizontal or vertical line"
+                >&#8679;</kbd
+              >
             </div>
             <div class="highlight-colors" role="group" aria-label="Highlighter color">
               <button type="button" class="highlight-swatch" data-color="#ffe600" title="Yellow" aria-label="Yellow"></button>
