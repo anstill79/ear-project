@@ -768,21 +768,12 @@ function setLossShade(on, { update = true } = {}) {
 shadeLossOn.addEventListener("click", () => setLossShade(true));
 shadeLossOff.addEventListener("click", () => setLossShade(false));
 
-// Shade Benefit: fills between the unaided AC and aided lines where aided is
-// better (above on the chart), in the ear's color. The aided dataset (7)
-// fills to AC (0) by relative index, so it works on the overlay too, where
-// the left ear's datasets come after the right's.
-const AIDED_DATASET = 7;
-const benefitFill = (color) => ({ target: `-${AIDED_DATASET}`, above: color, below: "rgba(0,0,0,0)" });
-const BENEFIT_FILLS = {
-  R: benefitFill("rgba(255,0,0,0.13)"),
-  L: benefitFill("rgba(0,0,255,0.13)"),
-};
+// Shade Benefit: shades between the unaided AC and aided lines where aided
+// is better, deeper with more benefit (see benefitShade.js)
 let benefitShadeOn = false;
 function setBenefitShade(on, { update = true } = {}) {
   benefitShadeOn = on;
-  myChart.config.data.datasets[AIDED_DATASET].fill = on ? BENEFIT_FILLS.R : false;
-  myChart2.config.data.datasets[AIDED_DATASET].fill = on ? BENEFIT_FILLS.L : false;
+  [myChart, myChart2, overlayChart].forEach((chart) => (chart.config.options.plugins.benefitShade.on = on));
   setToggle(shadeBenefitOn, shadeBenefitOff, on);
   if (update) updateCharts();
 }
@@ -1220,6 +1211,14 @@ const overlayConfig = createOptionsOverlay(
   options_R,
   options_L
 );
+// The overlay holds the right ear's datasets, then the left's
+overlayConfig.options.plugins.benefitShade = {
+  on: false,
+  pairs: [
+    { ac: 0, aided: 7, rgb: "255,0,0" },
+    { ac: OVERLAY_L_OFFSET, aided: OVERLAY_L_OFFSET + 7, rgb: "0,0,255" },
+  ],
+};
 overlayConfig.plugins.push({
   id: "overlay-button-rows",
   afterLayout: placeOverlayButtons,

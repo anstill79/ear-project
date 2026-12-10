@@ -8,6 +8,7 @@ import {
 } from "./dataAndImages.js";
 import { SpeechDotsPlugin } from "./speechDots.js";
 import { MaskingRiskPlugin } from "./maskingAssistant.js";
+import { BenefitShadePlugin } from "./benefitShade.js";
 
 // Crosshair for the audiograms: a vertical and a horizontal line through the
 // pointer, kept inside the plot area. Set plugins.audiogramCrosshair to
@@ -285,7 +286,7 @@ function ehfAnnotations() {
 export function createOptionsR(prepareMovement) {
   return {
     type: "line",
-    plugins: [AudiogramCrosshair, NoResponseArrows, SpeechDotsPlugin, MaskingRiskPlugin],
+    plugins: [AudiogramCrosshair, NoResponseArrows, SpeechDotsPlugin, MaskingRiskPlugin, BenefitShadePlugin],
     data: {
       labels: bigHz,
       datasets: [
@@ -577,6 +578,8 @@ export function createOptionsR(prepareMovement) {
         // The library crosshair is vertical only; audiograms use their own
         crosshair: false,
         audiogramCrosshair: { color: "red", width: 1.5 },
+        // Aided benefit shading (see benefitShade.js), off until Shade Benefit
+        benefitShade: { on: false, pairs: [{ ac: 0, aided: 7, rgb: "255,0,0" }] },
         // Count-the-dots overlay, off until turned on in Controls
         speechDots: false,
       },
@@ -658,7 +661,7 @@ export function createOptionsOverlay(prepareMovement, getEar, optionsR, optionsL
 export function createOptionsL(prepareMovement) {
   return {
     type: "line",
-    plugins: [AudiogramCrosshair, NoResponseArrows, SpeechDotsPlugin, MaskingRiskPlugin],
+    plugins: [AudiogramCrosshair, NoResponseArrows, SpeechDotsPlugin, MaskingRiskPlugin, BenefitShadePlugin],
     data: {
       labels: bigHz,
       datasets: [
@@ -952,6 +955,8 @@ export function createOptionsL(prepareMovement) {
         // The library crosshair is vertical only; audiograms use their own
         crosshair: false,
         audiogramCrosshair: { color: "blue", width: 1.5 },
+        // Aided benefit shading (see benefitShade.js), off until Shade Benefit
+        benefitShade: { on: false, pairs: [{ ac: 0, aided: 7, rgb: "0,0,255" }] },
         // Count-the-dots overlay, off until turned on in Controls
         speechDots: false,
       },
