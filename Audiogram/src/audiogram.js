@@ -693,6 +693,7 @@ function setBCThresholds(points) {
 
 export function updateCharts() {
   syncEHF();
+  syncAutoShading();
   refreshBarCharts();
   fillInSpeechDots();
   fillInBandAverages();
@@ -714,7 +715,7 @@ const CROSSHAIR_DEFAULT = "subtle";
 const userPrefs = {
   crosshairStyle: CROSSHAIR_DEFAULT,
   normShadeFlag: "off",
-  lossShadeFlag: "off",
+  lossShadeFlag: "on",
 };
 
 
@@ -748,28 +749,54 @@ const shaders = {
     },
   },
 };
-shadeLossOn.addEventListener("click", HideHrgLossShade);
-shadeLossOff.addEventListener("click", HideHrgLossShade);
-function HideHrgLossShade() {
-  const onButton = document.getElementById("shadeLossOn");
-  const offButton = document.getElementById("shadeLossOff");
-  shadeLossOn.removeAttribute("class");
-  shadeLossOff.removeAttribute("class");
-  if (this.id === "shadeLossOff") {
-    myChart.config.data.datasets[0].fill = shaders.loss_fill_off;
-    myChart2.config.data.datasets[0].fill = shaders.loss_fill_off;
-    shadeLossOn.classList.add("toggle-button-disabled");
-    shadeLossOff.classList.add("toggle-button-enabled");
-    userPrefs.lossShadeFlag = "off";
+function setToggle(onButton, offButton, on) {
+  onButton.className = on ? "toggle-button-enabled" : "toggle-button-disabled";
+  offButton.className = on ? "toggle-button-disabled" : "toggle-button-enabled";
+}
+
+// Shade Loss: fills AC thresholds below the normal cutoff
+let lossShadeOn = true;
+function setLossShade(on, { update = true } = {}) {
+  lossShadeOn = on;
+  const fill = on ? shaders.loss_fill_on : shaders.loss_fill_off;
+  myChart.config.data.datasets[0].fill = fill;
+  myChart2.config.data.datasets[0].fill = fill;
+  setToggle(shadeLossOn, shadeLossOff, on);
+  userPrefs.lossShadeFlag = on ? "on" : "off";
+  if (update) updateCharts();
+}
+shadeLossOn.addEventListener("click", () => setLossShade(true));
+shadeLossOff.addEventListener("click", () => setLossShade(false));
+
+// Shade Benefit: shades between the unaided AC and aided lines where aided
+// is better, deeper with more benefit (see benefitShade.js)
+let benefitShadeOn = false;
+function setBenefitShade(on, { update = true } = {}) {
+  benefitShadeOn = on;
+  [myChart, myChart2, overlayChart].forEach((chart) => (chart.config.options.plugins.benefitShade.on = on));
+  setToggle(shadeBenefitOn, shadeBenefitOff, on);
+  if (update) updateCharts();
+}
+shadeBenefitOn.addEventListener("click", () => setBenefitShade(true));
+shadeBenefitOff.addEventListener("click", () => setBenefitShade(false));
+
+// Like the change charts: once an ear has both unaided and aided thresholds,
+// shading switches to the benefit (loss off); when that's no longer so, it
+// goes back to how it was. Either can still be changed by hand in between.
+const autoShade = { aidedAvailable: false, before: null };
+function syncAutoShading() {
+  const available = compareAvailable("aided");
+  if (available === autoShade.aidedAvailable) return;
+  autoShade.aidedAvailable = available;
+  if (available) {
+    autoShade.before = { loss: lossShadeOn, benefit: benefitShadeOn };
+    setLossShade(false, { update: false });
+    setBenefitShade(true, { update: false });
+  } else if (autoShade.before) {
+    setLossShade(autoShade.before.loss, { update: false });
+    setBenefitShade(autoShade.before.benefit, { update: false });
+    autoShade.before = null;
   }
-  if (this.id === "shadeLossOn") {
-    myChart.config.data.datasets[0].fill = shaders.loss_fill_on;
-    myChart2.config.data.datasets[0].fill = shaders.loss_fill_on;
-    shadeLossOn.classList.add("toggle-button-enabled");
-    shadeLossOff.classList.add("toggle-button-disabled");
-    userPrefs.lossShadeFlag = "on";
-  }
-  updateCharts();
 }
 
 // Crosshair styles (Controls). Subtle is faint and dashed, so the symbol
@@ -1184,6 +1211,14 @@ const overlayConfig = createOptionsOverlay(
   options_R,
   options_L
 );
+// The overlay holds the right ear's datasets, then the left's
+overlayConfig.options.plugins.benefitShade = {
+  on: false,
+  pairs: [
+    { ac: 0, aided: 7, rgb: "255,0,0" },
+    { ac: OVERLAY_L_OFFSET, aided: OVERLAY_L_OFFSET + 7, rgb: "0,0,255" },
+  ],
+};
 overlayConfig.plugins.push({
   id: "overlay-button-rows",
   afterLayout: placeOverlayButtons,

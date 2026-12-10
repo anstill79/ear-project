@@ -8,6 +8,7 @@ import {
 } from "./dataAndImages.js";
 import { SpeechDotsPlugin } from "./speechDots.js";
 import { MaskingRiskPlugin } from "./maskingAssistant.js";
+import { BenefitShadePlugin } from "./benefitShade.js";
 
 // Crosshair for the audiograms: a vertical and a horizontal line through the
 // pointer, kept inside the plot area. Set plugins.audiogramCrosshair to
@@ -18,7 +19,9 @@ import { MaskingRiskPlugin } from "./maskingAssistant.js";
 // Sticky cursor: with a strength set, the crosshair grabs the nearest point a
 // click would plot (a frequency slot at a 5 dB step) once the pointer comes
 // within `grab` px of it, and holds it until the pointer is `release` px
-// away. A click plots where the crosshair is held. Noah, the strongest,
+// away or clearly nearer another point (by SWITCH_MARGIN px), so even the
+// strong settings step through every 5 dB. A click plots where the
+// crosshair is held. Noah, the strongest,
 // reaches far enough that the crosshair is always on a point, except across
 // the wide blank slot between 250 and 500.
 export const STICKY_STRENGTHS = {
@@ -29,6 +32,9 @@ export const STICKY_STRENGTHS = {
   noah: { label: "Noah", grab: 16, release: 22 },
 };
 let sticky = null;
+// How much nearer (px) another point must be before the crosshair leaves the
+// one it holds: enough to stop it flickering between two points
+const SWITCH_MARGIN = 2;
 export function setStickyStrength(name) {
   sticky = STICKY_STRENGTHS[name] ?? null;
 }
@@ -58,8 +64,16 @@ function stickTo(chart, x, y) {
     return Math.hypot(p.x - x, p.y - y);
   };
   const held = chart.$crosshairHold;
-  if (held && held.index < chart.data.labels.length && distance(held) <= sticky.release) return held;
   const nearest = nearestPlotPoint(chart, x, y);
+  if (held && held.index < chart.data.labels.length) {
+    const heldDistance = distance(held);
+    // With a release wider than the 5 dB spacing, holding until `release`
+    // would skip steps: move on once another point is clearly nearer
+    const nearerElsewhere =
+      (nearest.index !== held.index || nearest.db !== held.db) &&
+      distance(nearest) + SWITCH_MARGIN < heldDistance;
+    if (heldDistance <= sticky.release && !nearerElsewhere) return held;
+  }
   return (chart.$crosshairHold = distance(nearest) <= sticky.grab ? nearest : null);
 }
 
@@ -272,7 +286,7 @@ function ehfAnnotations() {
 export function createOptionsR(prepareMovement) {
   return {
     type: "line",
-    plugins: [AudiogramCrosshair, NoResponseArrows, SpeechDotsPlugin, MaskingRiskPlugin],
+    plugins: [AudiogramCrosshair, NoResponseArrows, SpeechDotsPlugin, MaskingRiskPlugin, BenefitShadePlugin],
     data: {
       labels: bigHz,
       datasets: [
@@ -564,6 +578,8 @@ export function createOptionsR(prepareMovement) {
         // The library crosshair is vertical only; audiograms use their own
         crosshair: false,
         audiogramCrosshair: { color: "red", width: 1.5 },
+        // Aided benefit shading (see benefitShade.js), off until Shade Benefit
+        benefitShade: { on: false, pairs: [{ ac: 0, aided: 7, rgb: "255,0,0" }] },
         // Count-the-dots overlay, off until turned on in Controls
         speechDots: false,
       },
@@ -645,7 +661,7 @@ export function createOptionsOverlay(prepareMovement, getEar, optionsR, optionsL
 export function createOptionsL(prepareMovement) {
   return {
     type: "line",
-    plugins: [AudiogramCrosshair, NoResponseArrows, SpeechDotsPlugin, MaskingRiskPlugin],
+    plugins: [AudiogramCrosshair, NoResponseArrows, SpeechDotsPlugin, MaskingRiskPlugin, BenefitShadePlugin],
     data: {
       labels: bigHz,
       datasets: [
@@ -939,6 +955,8 @@ export function createOptionsL(prepareMovement) {
         // The library crosshair is vertical only; audiograms use their own
         crosshair: false,
         audiogramCrosshair: { color: "blue", width: 1.5 },
+        // Aided benefit shading (see benefitShade.js), off until Shade Benefit
+        benefitShade: { on: false, pairs: [{ ac: 0, aided: 7, rgb: "0,0,255" }] },
         // Count-the-dots overlay, off until turned on in Controls
         speechDots: false,
       },
