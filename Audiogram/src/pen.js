@@ -16,6 +16,42 @@ const history = []; // the surface each stroke went on, oldest first, for Undo
 let tool = null; // "pen" | "highlighter" | null
 let highlightColor = "#ffe600";
 
+// Pointer over the drawing layer: a pencil, or a marker in the highlight
+// color, with the hotspot at the tip
+function svgCursor(svg, x, y) {
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${x} ${y}, crosshair`;
+}
+const PEN_CURSOR = svgCursor(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+    <path d="M2.5 21.5l1.6-5.6L16.3 3.7l4 4L8.1 19.9z" fill="#fff" stroke="${PEN_COLOR}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M14 6l4 4" stroke="${PEN_COLOR}" stroke-width="1.4"/>
+    <path d="M2.5 21.5l1.1-3.9 2.8 2.8z" fill="${PEN_COLOR}"/>
+  </svg>`,
+  2,
+  21
+);
+function highlighterCursor(color) {
+  return svgCursor(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+      <g transform="rotate(45 12 12)" stroke="#222" stroke-linejoin="round">
+        <rect x="8.5" y="0.5" width="7" height="12" rx="1.2" fill="#fff" stroke-width="1.2"/>
+        <rect x="8.5" y="0.5" width="7" height="3" rx="1.2" fill="${color}" stroke-width="1.2"/>
+        <path d="M9 12.5h6l-1 3.5h-4z" fill="#fff" stroke-width="1"/>
+        <path d="M10 16h4l-0.6 5.2l-3.4-1.6z" fill="${color}" stroke-width="1"/>
+      </g>
+    </svg>`,
+    6,
+    18
+  );
+}
+
+function setCursor() {
+  const grid = document.querySelector(".grid-container");
+  if (tool === "pen") grid.style.setProperty("--pen-cursor", PEN_CURSOR);
+  else if (tool === "highlighter") grid.style.setProperty("--pen-cursor", highlighterCursor(highlightColor));
+  else grid.style.removeProperty("--pen-cursor");
+}
+
 function drawStroke(ctx, { points, color, width, alpha }) {
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = color;
@@ -119,6 +155,7 @@ export function setTool(next) {
   document
     .getElementById("highlighter_button")
     .setAttribute("aria-pressed", String(tool === "highlighter"));
+  setCursor();
 }
 
 // Kept for callers that only turn drawing off
@@ -134,6 +171,7 @@ function setHighlightColor(color) {
   });
   const picker = document.getElementById("highlight_custom");
   picker.value = color;
+  setCursor();
   // The picker shows as chosen when its color is none of the swatches
   picker.classList.toggle(
     "is-selected",

@@ -11,7 +11,9 @@ import { MaskingRiskPlugin } from "./maskingAssistant.js";
 
 // Crosshair for the audiograms: a vertical and a horizontal line through the
 // pointer, kept inside the plot area. Set plugins.audiogramCrosshair to
-// { color, width }, or false to turn it off.
+// { color, width, dash? , held? }, or false to turn it off. `held`
+// ({ color, width }) styles the lines while the sticky cursor holds a point,
+// so a faint crosshair still shows clearly where a click will plot.
 //
 // Sticky cursor: with a strength set, the crosshair grabs the nearest point a
 // click would plot (a frequency slot at a 5 dB step) once the pointer comes
@@ -89,9 +91,11 @@ const AudiogramCrosshair = {
     const point = chart.$crosshair;
     if (!point) return;
     const { ctx, chartArea } = chart;
+    const style = (chart.$crosshairHold && options.held) || options;
     ctx.save();
-    ctx.strokeStyle = options.color;
-    ctx.lineWidth = options.width;
+    ctx.strokeStyle = style.color;
+    ctx.lineWidth = style.width;
+    ctx.setLineDash(style.dash ?? []);
     ctx.beginPath();
     ctx.moveTo(point.x, chartArea.top);
     ctx.lineTo(point.x, chartArea.bottom);
