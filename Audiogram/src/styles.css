@@ -2052,8 +2052,10 @@ h3 {
     margin: 0.4in;
   }
 
+  /* !important: some no-print elements set display in more specific rules
+     (e.g. the Change charts pill), which would otherwise win */
   .no-print {
-    display: none;
+    display: none !important;
   }
 
   .patient-field input::placeholder {
