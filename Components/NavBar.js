@@ -74,6 +74,11 @@ class NavBar extends HTMLElement {
           flex: none;
         }
 
+        /* display: flex above would otherwise override the hidden attribute */
+        .back-btn[hidden] {
+          display: none;
+        }
+
         .actions {
           flex: none;
           margin-left: auto;
