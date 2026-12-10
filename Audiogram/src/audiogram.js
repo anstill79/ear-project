@@ -708,6 +708,9 @@ export function updateCharts() {
   refreshPlotCursor();
 }
 
+// Crosshair style used until the user picks one (see CROSSHAIR_STYLES)
+const CROSSHAIR_DEFAULT = "subtle";
+
 const userPrefs = {
   crosshairStyle: CROSSHAIR_DEFAULT,
   normShadeFlag: "off",
@@ -798,7 +801,6 @@ const CROSSHAIR_STYLES = {
     barDash: [],
   },
 };
-const CROSSHAIR_DEFAULT = "subtle";
 
 function barCrosshair(style, ear) {
   return {
