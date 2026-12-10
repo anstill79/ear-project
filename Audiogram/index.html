@@ -1018,9 +1018,21 @@
           <button id="shadeLossOn" class="toggle-button-enabled">On</button>
           <button id="shadeLossOff" class="toggle-button-disabled">Off</button>
 
-          <span class="command-row-label">Crosshair</span>
-          <button id="crosshairOn" class="toggle-button-enabled">On</button>
-          <button id="crosshairOff" class="toggle-button-disabled">Off</button>
+          <label
+            class="command-row-label"
+            for="crosshair_style"
+            title="Lines through the pointer to the frequency and dB axes"
+            >Crosshair</label
+          >
+          <select
+            id="crosshair_style"
+            class="command-select command-grid-wide"
+            autocomplete="off"
+          >
+            <option value="off">Off</option>
+            <option value="subtle">Subtle</option>
+            <option value="bold">Bold</option>
+          </select>
 
           <label
             class="command-row-label"

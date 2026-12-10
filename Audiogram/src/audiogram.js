@@ -709,7 +709,7 @@ export function updateCharts() {
 }
 
 const userPrefs = {
-  crosshairFlag: "on",
+  crosshairStyle: CROSSHAIR_DEFAULT,
   normShadeFlag: "off",
   lossShadeFlag: "off",
 };
@@ -769,41 +769,59 @@ function HideHrgLossShade() {
   updateCharts();
 }
 
-let crosshairFlag = "on";
-const crosshairOptions = {
-  audioRight: { color: "red", width: 1.5 },
-  audioLeft: { color: "blue", width: 1.5 },
-  barRight: {
-    sync: {
-      enabled: false,
+// Crosshair styles (Controls). Subtle is faint and dashed, so the symbol
+// cursor leads; the lines go solid while the sticky cursor holds a point.
+// Bold is the original look.
+const CROSSHAIR_STYLES = {
+  subtle: {
+    R: {
+      color: "rgba(255,0,0,0.35)",
+      width: 1,
+      dash: [4, 3],
+      held: { color: "rgba(255,0,0,0.8)", width: 1.5 },
     },
-    line: {
-      width: 3,
-      color: "red",
+    L: {
+      color: "rgba(0,0,255,0.35)",
+      width: 1,
+      dash: [4, 3],
+      held: { color: "rgba(0,0,255,0.8)", width: 1.5 },
     },
-    zoom: {
-      enabled: false,
-    },
-    snap: {
-      enabled: false,
-    },
+    barWidth: 1,
+    barColors: { R: "rgba(255,0,0,0.35)", L: "rgba(0,0,255,0.35)" },
+    barDash: [4, 3],
   },
-  barLeft: {
-    sync: {
-      enabled: false,
-    },
-    line: {
-      width: 3,
-      color: "blue",
-    },
-    zoom: {
-      enabled: false,
-    },
-    snap: {
-      enabled: false,
-    },
+  bold: {
+    R: { color: "red", width: 1.5 },
+    L: { color: "blue", width: 1.5 },
+    barWidth: 3,
+    barColors: { R: "red", L: "blue" },
+    barDash: [],
   },
 };
+const CROSSHAIR_DEFAULT = "subtle";
+
+function barCrosshair(style, ear) {
+  return {
+    sync: { enabled: false },
+    line: {
+      width: style.barWidth,
+      color: style.barColors[ear],
+      dashPattern: style.barDash,
+    },
+    zoom: { enabled: false },
+    snap: { enabled: false },
+  };
+}
+
+const crosshairOptions = {};
+function setCrosshairOptions(name) {
+  const style = CROSSHAIR_STYLES[name] ?? CROSSHAIR_STYLES[CROSSHAIR_DEFAULT];
+  crosshairOptions.audioRight = style.R;
+  crosshairOptions.audioLeft = style.L;
+  crosshairOptions.barRight = barCrosshair(style, "R");
+  crosshairOptions.barLeft = barCrosshair(style, "L");
+}
+setCrosshairOptions(CROSSHAIR_DEFAULT);
 shade_norm_on.addEventListener("click", toggleNormShade);
 shade_norm_off.addEventListener("click", toggleNormShade);
 function toggleNormShade() {
@@ -888,36 +906,29 @@ try {
   setSticky("off");
 }
 
-crosshairOn.addEventListener("click", toggleCrosshair);
-crosshairOff.addEventListener("click", toggleCrosshair);
-function toggleCrosshair() {
-  crosshairOn.removeAttribute("class");
-  crosshairOff.removeAttribute("class");
-
-  if (this.id === "crosshairOff") {
-    myChart.config.options.plugins.audiogramCrosshair = false;
-    myChart2.config.options.plugins.audiogramCrosshair = false;
-    overlayChart.config.options.plugins.audiogramCrosshair = false;
-    myChart3.config.options.plugins.crosshair = false;
-    myChart4.config.options.plugins.crosshair = false;
-    crosshairOn.classList.add("toggle-button-disabled");
-    crosshairOff.classList.add("toggle-button-enabled");
-    userPrefs.crosshairFlag = "off";
-    sticky_cursor.disabled = true;
+// Crosshair style (Controls): off, subtle or bold, kept for the next visit.
+// Sticky cursor works through the crosshair, so it's unavailable while off.
+function setCrosshairStyle(name, { remember = true } = {}) {
+  const style = name in CROSSHAIR_STYLES || name === "off" ? name : CROSSHAIR_DEFAULT;
+  crosshair_style.value = style;
+  userPrefs.crosshairStyle = style;
+  if (remember) {
+    try {
+      localStorage.setItem("audiogramCrosshair", style);
+    } catch {}
   }
-  if (this.id === "crosshairOn") {
-    myChart.config.options.plugins.audiogramCrosshair = crosshairOptions.audioRight;
-    myChart2.config.options.plugins.audiogramCrosshair = crosshairOptions.audioLeft;
-    overlayChart.config.options.plugins.audiogramCrosshair = overlayCrosshair();
-    myChart3.config.options.plugins.crosshair = crosshairOptions.barRight;
-    myChart4.config.options.plugins.crosshair = crosshairOptions.barLeft;
-    crosshairOn.classList.add("toggle-button-enabled");
-    crosshairOff.classList.add("toggle-button-disabled");
-    userPrefs.crosshairFlag = "on";
-    sticky_cursor.disabled = false;
-  }
+  const on = style !== "off";
+  if (on) setCrosshairOptions(style);
+  myChart.config.options.plugins.audiogramCrosshair = on && crosshairOptions.audioRight;
+  myChart2.config.options.plugins.audiogramCrosshair = on && crosshairOptions.audioLeft;
+  overlayChart.config.options.plugins.audiogramCrosshair = on && overlayCrosshair();
+  myChart3.config.options.plugins.crosshair = on && crosshairOptions.barRight;
+  myChart4.config.options.plugins.crosshair = on && crosshairOptions.barLeft;
+  sticky_cursor.disabled = !on;
   updateCharts();
 }
+crosshair_style.addEventListener("change", () => setCrosshairStyle(crosshair_style.value));
+
 // Count-the-dots speech audibility overlay (see speechDots.js). The charts
 // redraw the dots against the current AC thresholds on every update, so
 // plotting a threshold immediately changes which dots are audible.
@@ -1213,7 +1224,7 @@ function selectOverlayEar(ear) {
   overlayEar = ear;
   ear_R_button.className = ear === "R" ? "button_U" : "button_T";
   ear_L_button.className = ear === "L" ? "button_U" : "button_T";
-  if (userPrefs.crosshairFlag === "on") {
+  if (userPrefs.crosshairStyle !== "off") {
     overlayChart.config.options.plugins.audiogramCrosshair = overlayCrosshair();
   }
   overlayChart.update("none");
@@ -2114,6 +2125,11 @@ function onPageLoad() {
   toggleTransducer("AC");
   selectOverlayEar("R");
   try {
+    setCrosshairStyle(localStorage.getItem("audiogramCrosshair") ?? CROSSHAIR_DEFAULT, { remember: false });
+  } catch {
+    setCrosshairStyle(CROSSHAIR_DEFAULT, { remember: false });
+  }
+  try {
     setOverlayView(localStorage.getItem("audiogramView") === "overlay");
   } catch {}
   try {
@@ -2132,14 +2148,15 @@ if (document.readyState === "complete") onPageLoad();
 else window.addEventListener("load", onPageLoad);
 
 // Keep the crosshair off the printout, then put the user's setting back
-let restoreCrosshairAfterPrint = false;
+let crosshairBeforePrint = null;
 window.onbeforeprint = () => {
-  restoreCrosshairAfterPrint = userPrefs.crosshairFlag === "on";
-  if (restoreCrosshairAfterPrint) toggleCrosshair.call(crosshairOff);
+  crosshairBeforePrint = userPrefs.crosshairStyle;
+  setCrosshairStyle("off", { remember: false });
 };
 
 window.onafterprint = () => {
-  if (restoreCrosshairAfterPrint) toggleCrosshair.call(crosshairOn);
+  if (crosshairBeforePrint) setCrosshairStyle(crosshairBeforePrint, { remember: false });
+  crosshairBeforePrint = null;
 };
 
 ac_point_size_slider.addEventListener("change", adjustAllACpointSizes);
