@@ -8,6 +8,9 @@ import {
   AidedSymbol_L,
   AidedNR_Symbol_R,
   AidedNR_Symbol_L,
+  AIDED_COLORS,
+  AIDED_NR_ALPHA,
+  drawAidedSymbol,
 } from "./dataAndImages.js";
 
 import { updateCharts, options_R, options_L } from "./audiogram.js";
@@ -146,53 +149,14 @@ export function adjustAllAidedPointSizes() {
   if (!desiredPointSize && desiredPointSize !== "0") {
     return;
   }
-  const AidedSizeMap = {
-    "-2": { canvas: 14, font: 10 },
-    "-1": { canvas: 17, font: 12 },
-    0: { canvas: 20, font: 14 },
-    1: { canvas: 24, font: 17 },
-    2: { canvas: 28, font: 20 },
-  };
+  // Font size in px; each canvas is sized to fit its glyph
+  const AidedFontSize = { "-2": 10, "-1": 12, 0: 14, 1: 17, 2: 20 };
+  const fontSize = AidedFontSize[desiredPointSize];
 
-  const { canvas: canvasSize, font: fontSize } = AidedSizeMap[desiredPointSize];
-
-  AidedSymbol_R.width = canvasSize;
-  AidedSymbol_R.height = canvasSize;
-  const ctxR = AidedSymbol_R.getContext("2d");
-  ctxR.font = `bold ${fontSize}px Inter, sans-serif`;
-  ctxR.fillStyle = "rgb(255, 0, 0)";
-  ctxR.textAlign = "center";
-  ctxR.textBaseline = "middle";
-  ctxR.fillText("A", canvasSize / 2, canvasSize / 2);
-
-  AidedSymbol_L.width = canvasSize;
-  AidedSymbol_L.height = canvasSize;
-  const ctxL = AidedSymbol_L.getContext("2d");
-  ctxL.font = `bold ${fontSize}px Inter, sans-serif`;
-  ctxL.fillStyle = "rgb(0, 0, 255)";
-  ctxL.textAlign = "center";
-  ctxL.textBaseline = "middle";
-  ctxL.fillText("A", canvasSize / 2, canvasSize / 2);
-
-  AidedNR_Symbol_R.width = canvasSize;
-  AidedNR_Symbol_R.height = canvasSize;
-  const ctxNR_R = AidedNR_Symbol_R.getContext("2d");
-  ctxNR_R.globalAlpha = 0.35;
-  ctxNR_R.font = `bold ${fontSize}px Inter, sans-serif`;
-  ctxNR_R.fillStyle = "rgb(255, 0, 0)";
-  ctxNR_R.textAlign = "center";
-  ctxNR_R.textBaseline = "middle";
-  ctxNR_R.fillText("A", canvasSize / 2, canvasSize / 2);
-
-  AidedNR_Symbol_L.width = canvasSize;
-  AidedNR_Symbol_L.height = canvasSize;
-  const ctxNR_L = AidedNR_Symbol_L.getContext("2d");
-  ctxNR_L.globalAlpha = 0.35;
-  ctxNR_L.font = `bold ${fontSize}px Inter, sans-serif`;
-  ctxNR_L.fillStyle = "rgb(0, 0, 255)";
-  ctxNR_L.textAlign = "center";
-  ctxNR_L.textBaseline = "middle";
-  ctxNR_L.fillText("A", canvasSize / 2, canvasSize / 2);
+  drawAidedSymbol(AidedSymbol_R, AIDED_COLORS.R, fontSize);
+  drawAidedSymbol(AidedSymbol_L, AIDED_COLORS.L, fontSize);
+  drawAidedSymbol(AidedNR_Symbol_R, AIDED_COLORS.R, fontSize, AIDED_NR_ALPHA);
+  drawAidedSymbol(AidedNR_Symbol_L, AIDED_COLORS.L, fontSize, AIDED_NR_ALPHA);
 
   updateCharts();
 }

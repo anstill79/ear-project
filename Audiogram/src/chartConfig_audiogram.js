@@ -168,9 +168,10 @@ const NR_CORNER = {
     };
   },
   Aided() {
-    // Foot of the "A", whose font is 0.7 × the symbol canvas.
-    const s = AidedNR_Symbol_R.width / 2;
-    return { dx: 0.45 * s, dy: 0.48 * s, s };
+    // Foot of the "A", measured when it was drawn (see drawAidedSymbol);
+    // s scales the arrow with the font as before (font = 1.4 × s)
+    const { fontSize, halfWidth, halfHeight } = AidedNR_Symbol_R.aidedGlyph;
+    return { dx: 0.9 * halfWidth, dy: halfHeight, s: fontSize / 1.4 };
   },
 };
 

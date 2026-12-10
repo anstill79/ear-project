@@ -1,32 +1,46 @@
-function createAidedCanvas(color) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 24;
-  canvas.height = 24;
-  const ctx = canvas.getContext("2d");
-  ctx.font = "bold 17px Inter, sans-serif";
+// Draws the aided "A" onto `canvas`, sized from the glyph's measured ink
+// bounds (plus padding) and centered on them, so it isn't clipped or off
+// center whatever the browser and font make of the text metrics. Resizing the
+// canvas clears it, so this also redraws an existing symbol at a new size.
+export function drawAidedSymbol(canvas, color, fontSize, alpha = 1) {
+  const font = `bold ${fontSize}px Inter, sans-serif`;
+  let ctx = canvas.getContext("2d");
+  ctx.font = font;
+  const m = ctx.measureText("A");
+  const left = m.actualBoundingBoxLeft;
+  const right = m.actualBoundingBoxRight;
+  const ascent = m.actualBoundingBoxAscent;
+  const descent = m.actualBoundingBoxDescent;
+  const pad = Math.ceil(fontSize * 0.2);
+  // Square, so the symbol's center is the point's center either way
+  const size = Math.ceil(Math.max(left + right, ascent + descent)) + 2 * pad;
+  canvas.width = size;
+  canvas.height = size;
+  ctx = canvas.getContext("2d");
+  ctx.font = font;
+  ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("A", 12, 12);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  // Read by the NR arrow (NR_CORNER in chartConfig_audiogram.js):
+  // the glyph's half extents, i.e. its bottom-right foot from the center
+  canvas.aidedGlyph = { fontSize, halfWidth: (left + right) / 2, halfHeight: (ascent + descent) / 2 };
+  ctx.fillText(
+    "A",
+    size / 2 - (right - left) / 2,
+    size / 2 + (ascent - descent) / 2
+  );
   return canvas;
 }
-function createAidedNRCanvas(color) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 24;
-  canvas.height = 24;
-  const ctx = canvas.getContext("2d");
-  ctx.globalAlpha = 0.35;
-  ctx.font = "bold 17px Inter, sans-serif";
-  ctx.fillStyle = color;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("A", 12, 12);
-  return canvas;
-}
-export const AidedSymbol_R = createAidedCanvas("rgb(255, 0, 0)");
-export const AidedSymbol_L = createAidedCanvas("rgb(0, 0, 255)");
-export const AidedNR_Symbol_R = createAidedNRCanvas("rgb(255, 0, 0)");
-export const AidedNR_Symbol_L = createAidedNRCanvas("rgb(0, 0, 255)");
+
+export const AIDED_COLORS = { R: "rgb(255, 0, 0)", L: "rgb(0, 0, 255)" };
+export const AIDED_NR_ALPHA = 0.35;
+const newCanvas = () => document.createElement("canvas");
+
+export const AidedSymbol_R = drawAidedSymbol(newCanvas(), AIDED_COLORS.R, 17);
+export const AidedSymbol_L = drawAidedSymbol(newCanvas(), AIDED_COLORS.L, 17);
+export const AidedNR_Symbol_R = drawAidedSymbol(newCanvas(), AIDED_COLORS.R, 17, AIDED_NR_ALPHA);
+export const AidedNR_Symbol_L = drawAidedSymbol(newCanvas(), AIDED_COLORS.L, 17, AIDED_NR_ALPHA);
 
 export const BC_R = new Image();
 BC_R.src = "src/BC_R.png";
