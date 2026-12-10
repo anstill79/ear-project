@@ -1742,7 +1742,8 @@ h3 {
 
 .grid-container.pen-on .pen-layer {
   pointer-events: auto;
-  cursor: crosshair;
+  /* Set from pen.js: a pencil or a marker in the highlight color */
+  cursor: var(--pen-cursor, crosshair);
 }
 
 .ear-select [data-ear="R"] {

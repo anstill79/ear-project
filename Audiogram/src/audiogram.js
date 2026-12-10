@@ -38,6 +38,7 @@ import { initWrChart } from "./wrChart.js";
 import { initPatient, getPatientInfo } from "./patient.js";
 
 import { initPen, setPen } from "./pen.js";
+import { refreshPlotCursor } from "./plotCursor.js";
 
 import { countAudibleDots } from "./speechDots.js";
 
@@ -703,6 +704,8 @@ export function updateCharts() {
   myChart3.update();
   myChart4.update();
   fillInLegend();
+  // Symbol sizes may have changed
+  refreshPlotCursor();
 }
 
 const userPrefs = {
@@ -1214,6 +1217,7 @@ function selectOverlayEar(ear) {
     overlayChart.config.options.plugins.audiogramCrosshair = overlayCrosshair();
   }
   overlayChart.update("none");
+  refreshPlotCursor({ overlayEar: ear });
 }
 ear_R_button.addEventListener("click", () => selectOverlayEar("R"));
 ear_L_button.addEventListener("click", () => selectOverlayEar("L"));
@@ -1605,6 +1609,7 @@ function toggleTransducer(initialState) {
     transducer = "Aided";
     document.getElementById("aided_button").className = "button_U";
   }
+  refreshPlotCursor({ transducer });
 }
 
 const maskingBtns = document.querySelectorAll("[data-masking]");
