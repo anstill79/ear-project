@@ -82,12 +82,18 @@ Don't share the report images in `tests/out/`: they show the audiogram.
 
 ## Known weaknesses (starting point, Dec 2026)
 
-Baseline: 298 of 581 synthetic values correct (51%). From the first review:
+Baseline: 356 of 581 synthetic values correct (61%); started at 298 (51%).
 
-- Small or resized images fail badly. On small images, axis label text is taken for a missing top gridline, which
-  shifts every value by 10 dB.
-- Points at the ends of a line (250 and 8000 Hz) are often missed: the mark detector only passes when a connecting
-  line adds ink near the symbol. A missed point then shows up as a made-up bone-conduction value.
+- Small images fail badly: axis label text is taken for a missing top gridline, which shifts every value by 10 dB.
+- Black-ink charts: the reader erases every black pixel on a gridline, which cuts symbols that sit on a gridline in
+  pieces. Pieces can then be read as bone marks.
+- A bone mark at the same level as its ear's air mark touches it and gets erased with it (missed).
 - Identical or overlapping ears lose most points.
+
+Fixed:
+
+- v0.2.0: points at the ends of a line (first and last frequency) were missed, then reported as made-up bone values.
+  End marks now pass a lower bar (they only have a line on one side), but only as the first or last point of a path.
+  The bone search now reaches past the left and right plot edges.
 - No confidence per value: the page shows a doubtful value just like a sure one.
 - Not handled yet: no-response arrows, soundfield/aided symbols, photos of paper (tilted or unevenly lit).

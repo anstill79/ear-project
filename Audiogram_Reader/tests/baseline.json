@@ -18,21 +18,21 @@
   "maskflag": 0
  },
  "crossing-ears / color": {
-  "ok": 5,
+  "ok": 8,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 7,
-  "extra": 2,
+  "missing": 4,
+  "extra": 0,
   "maskflag": 0
  },
  "crossing-ears / dashed-left-line": {
-  "ok": 3,
+  "ok": 6,
   "expected": 12,
   "off5": 0,
-  "wrong": 3,
+  "wrong": 0,
   "missing": 6,
-  "extra": 2,
+  "extra": 0,
   "maskflag": 0
  },
  "crossing-ears / large-symbols": {
@@ -45,12 +45,12 @@
   "maskflag": 0
  },
  "crossing-ears / resized-1.37x": {
-  "ok": 5,
+  "ok": 8,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 7,
-  "extra": 2,
+  "missing": 4,
+  "extra": 0,
   "maskflag": 0
  },
  "crossing-ears / small-450x400": {
@@ -72,24 +72,15 @@
   "maskflag": 0
  },
  "identical-ears / blurred": {
-  "ok": 4,
+  "ok": 5,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 8,
-  "extra": 1,
+  "missing": 7,
+  "extra": 0,
   "maskflag": 0
  },
  "identical-ears / color": {
-  "ok": 4,
-  "expected": 12,
-  "off5": 0,
-  "wrong": 0,
-  "missing": 8,
-  "extra": 2,
-  "maskflag": 0
- },
- "identical-ears / dashed-left-line": {
   "ok": 6,
   "expected": 12,
   "off5": 0,
@@ -98,22 +89,31 @@
   "extra": 0,
   "maskflag": 0
  },
- "identical-ears / large-symbols": {
-  "ok": 10,
+ "identical-ears / dashed-left-line": {
+  "ok": 8,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 2,
-  "extra": 2,
+  "missing": 4,
+  "extra": 0,
+  "maskflag": 0
+ },
+ "identical-ears / large-symbols": {
+  "ok": 11,
+  "expected": 12,
+  "off5": 0,
+  "wrong": 0,
+  "missing": 1,
+  "extra": 1,
   "maskflag": 0
  },
  "identical-ears / resized-1.37x": {
-  "ok": 0,
+  "ok": 2,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 12,
-  "extra": 2,
+  "missing": 10,
+  "extra": 0,
   "maskflag": 0
  },
  "identical-ears / small-450x400": {
@@ -126,11 +126,11 @@
   "maskflag": 0
  },
  "masked-with-bone / black-ink": {
-  "ok": 10,
+  "ok": 12,
   "expected": 17,
   "off5": 0,
   "wrong": 0,
-  "missing": 6,
+  "missing": 4,
   "extra": 0,
   "maskflag": 1
  },
@@ -144,21 +144,21 @@
   "maskflag": 3
  },
  "masked-with-bone / color": {
-  "ok": 12,
+  "ok": 15,
   "expected": 17,
   "off5": 0,
   "wrong": 0,
-  "missing": 5,
-  "extra": 2,
+  "missing": 2,
+  "extra": 0,
   "maskflag": 0
  },
  "masked-with-bone / dashed-left-line": {
-  "ok": 10,
+  "ok": 13,
   "expected": 17,
   "off5": 0,
-  "wrong": 5,
-  "missing": 2,
-  "extra": 2,
+  "wrong": 0,
+  "missing": 4,
+  "extra": 0,
   "maskflag": 0
  },
  "masked-with-bone / large-symbols": {
@@ -171,21 +171,21 @@
   "maskflag": 0
  },
  "masked-with-bone / resized-1.37x": {
-  "ok": 9,
+  "ok": 14,
   "expected": 17,
   "off5": 0,
-  "wrong": 6,
-  "missing": 2,
-  "extra": 2,
+  "wrong": 0,
+  "missing": 3,
+  "extra": 0,
   "maskflag": 0
  },
  "masked-with-bone / small-450x400": {
   "ok": 0,
   "expected": 17,
   "off5": 0,
-  "wrong": 13,
-  "missing": 4,
-  "extra": 2,
+  "wrong": 12,
+  "missing": 5,
+  "extra": 0,
   "maskflag": 0
  },
  "mild-sloping / black-ink": {
@@ -194,25 +194,25 @@
   "off5": 3,
   "wrong": 0,
   "missing": 6,
-  "extra": 5,
+  "extra": 6,
   "maskflag": 0
  },
  "mild-sloping / blurred": {
-  "ok": 3,
+  "ok": 5,
   "expected": 12,
   "off5": 4,
   "wrong": 0,
-  "missing": 4,
-  "extra": 1,
+  "missing": 2,
+  "extra": 0,
   "maskflag": 1
  },
  "mild-sloping / color": {
-  "ok": 10,
+  "ok": 12,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 2,
-  "extra": 2,
+  "missing": 0,
+  "extra": 0,
   "maskflag": 0
  },
  "mild-sloping / dashed-left-line": {
@@ -221,7 +221,7 @@
   "off5": 6,
   "wrong": 0,
   "missing": 0,
-  "extra": 2,
+  "extra": 0,
   "maskflag": 0
  },
  "mild-sloping / large-symbols": {
@@ -234,57 +234,57 @@
   "maskflag": 0
  },
  "mild-sloping / resized-1.37x": {
-  "ok": 10,
+  "ok": 12,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 2,
-  "extra": 2,
+  "missing": 0,
+  "extra": 0,
   "maskflag": 0
  },
  "mild-sloping / small-450x400": {
   "ok": 0,
   "expected": 12,
   "off5": 0,
-  "wrong": 9,
-  "missing": 3,
+  "wrong": 10,
+  "missing": 2,
   "extra": 0,
   "maskflag": 0
  },
  "ski-slope / black-ink": {
-  "ok": 2,
+  "ok": 3,
   "expected": 12,
   "off5": 2,
-  "wrong": 4,
-  "missing": 4,
-  "extra": 8,
+  "wrong": 2,
+  "missing": 5,
+  "extra": 10,
   "maskflag": 0
  },
  "ski-slope / blurred": {
-  "ok": 6,
+  "ok": 8,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 6,
+  "missing": 4,
   "extra": 1,
   "maskflag": 0
  },
  "ski-slope / color": {
-  "ok": 9,
+  "ok": 12,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 3,
-  "extra": 2,
+  "missing": 0,
+  "extra": 0,
   "maskflag": 0
  },
  "ski-slope / dashed-left-line": {
-  "ok": 5,
+  "ok": 10,
   "expected": 12,
-  "off5": 3,
-  "wrong": 2,
+  "off5": 0,
+  "wrong": 0,
   "missing": 2,
-  "extra": 2,
+  "extra": 0,
   "maskflag": 0
  },
  "ski-slope / large-symbols": {
@@ -297,21 +297,21 @@
   "maskflag": 0
  },
  "ski-slope / resized-1.37x": {
-  "ok": 8,
+  "ok": 12,
   "expected": 12,
   "off5": 0,
   "wrong": 0,
-  "missing": 4,
-  "extra": 2,
+  "missing": 0,
+  "extra": 0,
   "maskflag": 0
  },
  "ski-slope / small-450x400": {
   "ok": 2,
   "expected": 12,
   "off5": 2,
-  "wrong": 4,
-  "missing": 4,
-  "extra": 1,
+  "wrong": 5,
+  "missing": 3,
+  "extra": 0,
   "maskflag": 0
  },
  "with-125-and-mid-octaves / black-ink": {
@@ -324,30 +324,30 @@
   "maskflag": 0
  },
  "with-125-and-mid-octaves / blurred": {
-  "ok": 12,
+  "ok": 14,
   "expected": 18,
-  "off5": 3,
+  "off5": 2,
   "wrong": 0,
-  "missing": 3,
+  "missing": 2,
   "extra": 0,
   "maskflag": 0
  },
  "with-125-and-mid-octaves / color": {
-  "ok": 9,
+  "ok": 10,
   "expected": 18,
   "off5": 4,
   "wrong": 0,
-  "missing": 5,
-  "extra": 2,
+  "missing": 4,
+  "extra": 1,
   "maskflag": 0
  },
  "with-125-and-mid-octaves / dashed-left-line": {
-  "ok": 4,
+  "ok": 6,
   "expected": 18,
-  "off5": 3,
-  "wrong": 1,
-  "missing": 10,
-  "extra": 2,
+  "off5": 4,
+  "wrong": 0,
+  "missing": 8,
+  "extra": 0,
   "maskflag": 0
  },
  "with-125-and-mid-octaves / large-symbols": {
@@ -360,12 +360,12 @@
   "maskflag": 0
  },
  "with-125-and-mid-octaves / resized-1.37x": {
-  "ok": 8,
+  "ok": 10,
   "expected": 18,
   "off5": 2,
   "wrong": 0,
-  "missing": 8,
-  "extra": 3,
+  "missing": 6,
+  "extra": 1,
   "maskflag": 0
  },
  "with-125-and-mid-octaves / small-450x400": {
