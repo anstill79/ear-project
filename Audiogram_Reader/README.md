@@ -1,0 +1,73 @@
+# Audiogram Reader
+
+Turns a screenshot of an audiogram into a table of thresholds (air and bone conduction, both ears, masked or not).
+Everything runs in the browser; the image never leaves the computer.
+
+**Use it:** open `index.html`, paste a screenshot (Ctrl+V) or drop an image file, check the table, fix any cell, copy.
+
+The finished tool is the single file `index.html`. Everything under `tests/` exists only to make it better.
+
+## How the reader works
+
+`index.html` holds the extractor core (the `AG` object) and the page around it. The core runs in five stages:
+
+1. **Ink**: label each pixel as background, black/gray, red, blue or other.
+2. **Grid**: find the gridlines; work out pixels per dB and per octave. (No text reading: the top of the dB scale
+   is assumed to be −10 and the first frequency is guessed. Both can be set under *Settings for this image*.)
+3. **Trace**: find candidate marks at each frequency, then pick the best path for each ear along its drawn line.
+4. **Symbols**: decide O / triangle / X / square at each point (gives ear and masking), and `<` vs `[` for bone.
+5. **Assemble**: build the result, the diagnostics and the overlay drawing.
+
+Keep the core free of page (DOM) code, so the tests can call `AG.extract` directly.
+
+## Development loop
+
+One-time setup on a new computer (from the ear-project folder):
+
+```bash
+npm install
+```
+
+```bash
+npx playwright install chromium
+```
+
+Then, after every change to `index.html`:
+
+```bash
+npm run test:reader
+```
+
+This draws every synthetic case (6 hearing patterns × 7 drawing styles), adds any real cases in
+`tests/fixtures/real/`, runs the reader on each, and prints the score next to the saved baseline.
+For each imperfect case it writes to `tests/out/`:
+
+- `<case>.png`: **EXPECTED** on the left, **READER FOUND** on the right, with each mistake circled in orange.
+- `<case>.diag.json`: the reader's diagnostics for that case.
+
+When asking Claude to fix something, point it at those images: it can look at them directly.
+
+Options: `--only <text>` runs matching cases only, `--all-images` writes images for passing cases too,
+`--save-baseline` accepts the current scores. Save a new baseline only after a change that made things better;
+the run exits with an error if any case got worse than its baseline.
+
+## Adding real test cases
+
+1. Paste a real audiogram into the page and correct every wrong cell in the table.
+2. Click **Save as test case**. Two files download: a crop of just the graph and an `.expected.json`.
+3. Move both into `tests/fixtures/real/`.
+
+That folder is **kept out of git** because this repository is public (see its README).
+Aim for 20+ real cases from the sources you actually use; they matter more than the synthetic ones.
+
+## Known weaknesses (starting point, Dec 2026)
+
+Baseline: 298 of 581 synthetic values correct (51%). From the first review:
+
+- Small or resized images fail badly. On small images, axis label text is taken for a missing top gridline, which
+  shifts every value by 10 dB.
+- Points at the ends of a line (250 and 8000 Hz) are often missed: the mark detector only passes when a connecting
+  line adds ink near the symbol. A missed point then shows up as a made-up bone-conduction value.
+- Identical or overlapping ears lose most points.
+- No confidence per value: the page shows a doubtful value just like a sure one.
+- Not handled yet: no-response arrows, soundfield/aided symbols, photos of paper (tilted or unevenly lit).

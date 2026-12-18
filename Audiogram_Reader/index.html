@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Audiogram Reader</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --ink:#111; --mute:#666; --line:#ddd; --r:#c81e1e; --l:#1e46c8; --bg:#fff; --soft:#f6f6f4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; gap:16px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0; font-weight:600; }
+  header .hint { color:var(--mute); }
+  header .spacer { flex:1; }
+  main { display:grid; grid-template-columns: minmax(0,1.4fr) minmax(360px,1fr); gap:16px; padding:16px; }
+  #drop { border:2px dashed #bbb; border-radius:8px; min-height:420px; display:flex; align-items:center; justify-content:center; color:var(--mute); background:var(--soft); position:relative; }
+  #drop.has { border:1px solid var(--line); background:#fff; display:block; min-height:0; }
+  #view { max-width:100%; display:none; }
+  #drop.has #view { display:block; }
+  #drop.has .empty { display:none; }
+  .toggles { display:flex; gap:12px; margin:8px 0; color:var(--mute); }
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+  th, td { border:1px solid var(--line); padding:0; text-align:center; }
+  th { background:var(--soft); font-weight:600; padding:4px 2px; font-size:12px; }
+  td input { width:100%; border:0; padding:6px 2px; text-align:center; font:inherit; background:transparent; }
+  td input:focus { outline:2px solid #888; }
+  td.edited input { background:#fff6d6; }
+  td.occluded input { background:#eef3ff; }
+  .rowR th:first-child { color:var(--r); } .rowL th:first-child { color:var(--l); }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  button { font:inherit; padding:6px 12px; border:1px solid #bbb; background:#fff; border-radius:6px; cursor:pointer; }
+  button.primary { background:#111; color:#fff; border-color:#111; }
+  details { margin-top:12px; color:var(--mute); }
+  details label { display:inline-flex; gap:6px; align-items:center; margin:4px 12px 4px 0; }
+  details input, details select { font:inherit; width:80px; }
+  #status { color:var(--mute); min-height:1.4em; }
+  #status.warn { color:#a15c00; }
+  .legend { color:var(--mute); font-size:12px; margin-top:6px; }
+  pre#diag { max-height:260px; overflow:auto; background:var(--soft); padding:8px; font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Audiogram Reader</h1>
+  <span class="hint">Paste a screenshot (Ctrl+V). Nothing leaves this computer.</span>
+  <span class="spacer"></span>
+  <span id="ver"></span>
+</header>
+<main>
+  <section>
+    <div id="drop"><div class="empty">Paste an audiogram screenshot here, or drop an image file</div><canvas id="view"></canvas></div>
+    <div class="toggles">
+      <label><input type="checkbox" id="showOverlay" checked> Show what it found</label>
+      <label><input type="checkbox" id="showCands"> Show candidates</label>
+    </div>
+  </section>
+  <section>
+    <div id="status">Waiting for an image.</div>
+    <table id="tbl"></table>
+    <div class="legend">Type a number to fix a cell. Add <b>m</b> for masked (e.g. 45m), <b>NR</b> suffix for no response (e.g. 90NR). Yellow = edited, blue = symbol hidden under the other ear's.</div>
+    <div class="btns">
+      <button class="primary" id="copy">Copy table</button>
+      <button id="report">Save as test case</button>
+      <button id="clear">Clear</button>
+    </div>
+    <details>
+      <summary>Settings for this image</summary>
+      <label>Top dB <input id="dbTop" type="number" step="5" value="-10"></label>
+      <label>First freq <select id="freqStart"><option value="">auto</option><option>125</option><option>250</option></select></label>
+      <label>Ink <select id="mode"><option value="auto">auto</option><option value="color">red/blue</option><option value="mono">one color</option></select></label>
+      <button id="rerun">Re-run</button>
+    </details>
+    <details>
+      <summary>Diagnostics</summary>
+      <pre id="diag"></pre>
+    </details>
+  </section>
+</main>
+
+<!-- Extractor core. tests/run.mjs loads this page and calls AG.extract directly, so keep the core free of DOM access. -->
+<script>
+// Shared helpers. Classic script (no modules) so it runs from file:// in the browser and via require() in Node.
+(function (root) {
+  'use strict';
+  const AG = (root.AG = root.AG || {});
+
+  // Summed-area table over a 0/1 mask for O(1) box counts.
+  function integral(mask, w, h) {
+    const S = new Int32Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let run = 0;
+      for (let x = 0; x < w; x++) {
+        run += mask[y * w + x] ? 1 : 0;
+        S[(y + 1) * (w + 1) + x + 1] = S[y * (w + 1) + x + 1] + run;
+      }
+    }
+    return {
+      w, h,
+      sum(x0, y0, x1, y1) { // inclusive pixel box, clamped
+        x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
+        x1 = Math.min(w - 1, Math.floor(x1)); y1 = Math.min(h - 1, Math.floor(y1));
+        if (x1 < x0 || y1 < y0) return 0;
+        const W = w + 1;
+        return S[(y1 + 1) * W + x1 + 1] - S[y0 * W + x1 + 1] - S[(y1 + 1) * W + x0] + S[y0 * W + x0];
+      },
+    };
+  }
+
+  function median(arr) {
+    if (!arr.length) return 0;
+    const a = Array.from(arr).sort((p, q) => p - q);
+    return a[Math.floor(a.length / 2)];
+  }
+
+  function percentile(arr, p) {
+    if (!arr.length) return 0;
+    const a = Array.from(arr).sort((x, y) => x - y);
+    return a[Math.min(a.length - 1, Math.floor(a.length * p))];
+  }
+
+  // 8-connected components of a mask, restricted to a box. Returns [{pixels:[idx], x0,y0,x1,y1, n}]
+  function components(mask, w, h, box) {
+    const seen = new Uint8Array(w * h);
+    const out = [];
+    const bx0 = box ? box.x0 : 0, by0 = box ? box.y0 : 0, bx1 = box ? box.x1 : w - 1, by1 = box ? box.y1 : h - 1;
+    const stack = [];
+    for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+      const i = y * w + x;
+      if (!mask[i] || seen[i]) continue;
+      const c = { pixels: [], x0: x, y0: y, x1: x, y1: y };
+      seen[i] = 1; stack.push(i);
+      while (stack.length) {
+        const j = stack.pop(), jx = j % w, jy = (j / w) | 0;
+        c.pixels.push(j);
+        if (jx < c.x0) c.x0 = jx; if (jx > c.x1) c.x1 = jx; if (jy < c.y0) c.y0 = jy; if (jy > c.y1) c.y1 = jy;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = jx + dx, ny = jy + dy;
+          if (nx < bx0 || ny < by0 || nx > bx1 || ny > by1) continue;
+          const k = ny * w + nx;
+          if (mask[k] && !seen[k]) { seen[k] = 1; stack.push(k); }
+        }
+      }
+      c.n = c.pixels.length;
+      out.push(c);
+    }
+    return out;
+  }
+
+  AG.util = { integral, median, percentile, components };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+// Stage 1: classify every pixel as background, neutral ink (black/gray), red ink, blue ink, or other color.
+(function (root) {
+  'use strict';
+  const AG = (root.AG = root.AG || {});
+  const BG = 0, NEUTRAL = 1, RED = 2, BLUE = 3, OTHER = 4;
+
+  function classify(img, opts = {}) {
+    const { width: w, height: h, data } = img;
+    const bgLum = opts.bgLum ?? 225;       // brighter than this and unsaturated = background
+    const satMin = opts.satMin ?? 0.28;    // saturation above this = colored ink
+    const labels = new Uint8Array(w * h);
+    const lum = new Uint8Array(w * h);
+    const counts = [0, 0, 0, 0, 0];
+    for (let i = 0, p = 0; i < w * h; i++, p += 4) {
+      const r = data[p], g = data[p + 1], b = data[p + 2];
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      const L = 0.299 * r + 0.587 * g + 0.114 * b;
+      lum[i] = L;
+      const sat = mx ? (mx - mn) / mx : 0;
+      let lab;
+      if (sat >= satMin && mx - mn > 40) {
+        let hue;
+        if (mx === r) hue = (60 * ((g - b) / (mx - mn)) + 360) % 360;
+        else if (mx === g) hue = 60 * ((b - r) / (mx - mn)) + 120;
+        else hue = 60 * ((r - g) / (mx - mn)) + 240;
+        if (hue >= 325 || hue <= 25) lab = RED;
+        else if (hue >= 185 && hue <= 265) lab = BLUE;
+        else lab = OTHER;
+      } else if (L < bgLum) lab = NEUTRAL;
+      else lab = BG;
+      labels[i] = lab;
+      counts[lab]++;
+    }
+    const inkTotal = counts[NEUTRAL] + counts[RED] + counts[BLUE] + counts[OTHER];
+    // "color" mode when both red and blue ink are meaningfully present.
+    const minColored = Math.max(80, inkTotal * 0.01);
+    const mode = opts.mode && opts.mode !== 'auto' ? opts.mode
+      : (counts[RED] > minColored && counts[BLUE] > minColored ? 'color' : 'mono');
+    return {
+      labels, lum, mode,
+      counts: { bg: counts[BG], neutral: counts[NEUTRAL], red: counts[RED], blue: counts[BLUE], other: counts[OTHER] },
+    };
+  }
+
+  AG.ink = { classify, BG, NEUTRAL, RED, BLUE, OTHER };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+// Stage 2: find the printed grid, calibrate pixel <-> dB / Hz, and build a mask of grid pixels to ignore.
+// No OCR: dB and Hz come from line positions plus settings (dbTop, freqStart) with sensible defaults.
+(function (root) {
+  'use strict';
+  const AG = (root.AG = root.AG || {});
+  const MID_FREQS = [750, 1500, 3000, 6000, 12000];
+
+  function longestRun(get, n, gapTol, span) {
+    let best = 0, start = -1, lastInk = -1;
+    for (let i = 0; i < n; i++) {
+      if (get(i)) {
+        if (start < 0 || i - lastInk - 1 > gapTol) start = i;
+        lastInk = i;
+        if (i - start + 1 > best) { best = i - start + 1; if (span) { span.start = start; span.end = i; } }
+      }
+    }
+    return best;
+  }
+
+  // Cluster consecutive indices whose run length passes the threshold into lines.
+  function clusterLines(runs, thresh) {
+    const lines = [];
+    let cur = null;
+    for (let i = 0; i < runs.length; i++) {
+      if (runs[i] >= thresh) {
+        if (cur && i === cur.end + 1) { cur.end = i; cur.strength = Math.max(cur.strength, runs[i]); }
+        else { cur = { start: i, end: i, strength: runs[i] }; lines.push(cur); }
+      }
+    }
+    lines.forEach((l) => (l.pos = (l.start + l.end) / 2));
+    return lines;
+  }
+
+  function detect(img, ink, settings = {}) {
+    const { width: w, height: h } = img;
+    const L = ink.labels;
+    const isGrid = (i) => L[i] === AG.ink.NEUTRAL;
+    // Runs count any ink: a threshold line drawn on top of a gridline must not hide that gridline.
+    const isInk = (i) => L[i] !== AG.ink.BG;
+    const rowRuns = new Int32Array(h), colRuns = new Int32Array(w), colSpan = [];
+    for (let y = 0; y < h; y++) rowRuns[y] = longestRun((x) => isInk(y * w + x), w, 3);
+    for (let x = 0; x < w; x++) { const sp = {}; colRuns[x] = longestRun((y) => isGrid(y * w + x), h, 10, sp); colSpan[x] = sp; }
+    const maxRow = Math.max(...rowRuns), maxCol = Math.max(...colRuns);
+    const H = clusterLines(rowRuns, maxRow * 0.6);
+    const V = clusterLines(colRuns, maxCol * 0.6);
+    const diag = { hLines: H.map((l) => l.pos), vLines: V.map((l) => l.pos), warnings: [] };
+    if (H.length < 4 || V.length < 3) {
+      diag.warnings.push(`Too few grid lines (h=${H.length}, v=${V.length})`);
+      return { ok: false, diag };
+    }
+
+    // ---- dB axis: evenly spaced horizontal lines.
+    const hp = H.map((l) => l.pos);
+    const diffs = [];
+    for (let i = 1; i < hp.length; i++) diffs.push(hp[i] - hp[i - 1]);
+    const step = AG.util.median(diffs);
+    // Vertical gridlines run from the top dB line to the bottom one: use their ends as the dB anchor,
+    // so a missed top/bottom horizontal line can't shift every threshold.
+    const vTop = AG.util.median(V.map((l) => colSpan[Math.round(l.pos)].start));
+    const vBot = AG.util.median(V.map((l) => colSpan[Math.round(l.pos)].end));
+    let origin = hp[0];
+    const shift = Math.round((hp[0] - vTop) / step);
+    if (shift > 0 && Math.abs(hp[0] - shift * step - vTop) < step * 0.3) { origin = hp[0] - shift * step; diag.warnings.push(`Top ${shift} gridline(s) not seen; anchored to vertical line tops`); }
+    // Assign each line an integer index on the lattice, then least-squares fit y = a + b*k.
+    const ks = hp.map((p) => Math.round((p - origin) / step));
+    let sk = 0, sy = 0, skk = 0, sky = 0, n = 0;
+    ks.forEach((k, i) => {
+      if (Math.abs(hp[i] - (origin + k * step)) > step * 0.25) return; // off-lattice line (border, label box)
+      sk += k; sy += hp[i]; skk += k * k; sky += k * hp[i]; n++;
+    });
+    const b = (n * sky - sk * sy) / (n * skk - sk * sk || 1), a = (sy - b * sk) / n;
+    let nLines = Math.max(...ks) + 1;
+    const extra = Math.round((vBot - (origin + (nLines - 1) * step)) / step);
+    if (extra > 0) { nLines += extra; diag.warnings.push(`Bottom ${extra} gridline(s) not seen; anchored to vertical line ends`); }
+    const dbPerLine = settings.dbPerLine || (nLines > 20 ? 5 : 10);
+    const dbTop = settings.dbTop ?? -10;
+    const pxPerDb = b / dbPerLine;
+    const yForDb = (db) => a + (db - dbTop) * pxPerDb;
+    const dbBottom = dbTop + (nLines - 1) * dbPerLine;
+    diag.db = { dbTop, dbBottom, dbPerLine, pxPer10dB: pxPerDb * 10, lines: nLines };
+
+    // ---- Frequency axis: find the octave spacing that explains the most vertical lines.
+    const vp = V.map((l) => l.pos);
+    let bestFit = null;
+    for (let i = 0; i < vp.length; i++) for (let j = i + 1; j < vp.length; j++) {
+      const o = vp[j] - vp[i];
+      if (o < 15) continue;
+      for (const anchor of vp) {
+        const matched = vp.filter((p) => { const k = (p - anchor) / o; return Math.abs(k - Math.round(k)) * o < Math.max(2, o * 0.04); });
+        const span = Math.round((Math.max(...matched) - Math.min(...matched)) / o) + 1;
+        if (span > 9) continue;
+        const score = matched.length * 10 + o / 1000; // most lines, then widest spacing
+        if (!bestFit || score > bestFit.score) bestFit = { o, x0: Math.min(...matched), matched, span, score };
+      }
+    }
+    if (!bestFit) { diag.warnings.push('Could not fit octave spacing'); return { ok: false, diag }; }
+    const octPx = bestFit.o;
+    const freqStart = settings.freqStart || (bestFit.span >= 7 ? 125 : 250);
+    const xForFreq = (f) => bestFit.x0 + Math.log2(f / freqStart) * octPx;
+    const nOct = bestFit.span;
+    const fEnd = freqStart * Math.pow(2, nOct - 1);
+    const columns = [];
+    for (let k = 0; k < nOct; k++) { const f = freqStart * Math.pow(2, k); columns.push({ freq: f, x: xForFreq(f), mid: false }); }
+    for (const f of MID_FREQS) if (f > freqStart && f < fEnd) columns.push({ freq: f, x: xForFreq(f), mid: true });
+    columns.sort((p, q) => p.x - q.x);
+    diag.freq = { freqStart, fEnd, octavePx: octPx, octaveLines: bestFit.matched.length };
+
+    const plot = {
+      x0: Math.round(Math.min(vp[0], xForFreq(freqStart))), x1: Math.round(Math.max(vp[vp.length - 1], xForFreq(fEnd))),
+      y0: Math.round(Math.min(hp[0], yForDb(dbTop))), y1: Math.round(Math.max(hp[hp.length - 1], yForDb(dbBottom))),
+    };
+    diag.plot = plot;
+
+    // ---- Grid mask: neutral pixels on any detected line (including dashed mid-octave lines and borders).
+    const gridMask = new Uint8Array(w * h);
+    for (const l of H) for (let y = l.start; y <= l.end; y++) for (let x = 0; x < w; x++) if (isGrid(y * w + x)) gridMask[y * w + x] = 1;
+    for (const l of V) for (let x = l.start; x <= l.end; x++) for (let y = 0; y < h; y++) if (isGrid(y * w + x)) gridMask[y * w + x] = 1;
+
+    const dbStates = [];
+    for (let d = dbTop; d <= dbBottom; d += 5) dbStates.push(d);
+    return {
+      ok: true, diag, columns, plot, gridMask, dbStates, dbTop, dbBottom, pxPerDb, octPx,
+      yForDb, xForFreq, dbForY: (y) => dbTop + (y - a) / pxPerDb,
+      rowPx: pxPerDb * 10, // pixels per 10 dB
+    };
+  }
+
+  AG.grid = { detect };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+// Stage 3: line-first air-conduction decoding.
+// For each ear's ink: find candidate marks at each frequency column, then pick the best-scoring
+// left-to-right path through them where consecutive points are joined by drawn line ink.
+(function (root) {
+  'use strict';
+  const AG = (root.AG = root.AG || {});
+
+  const DEFAULTS = {
+    symbolR: null,       // px half-size of the search box; null = 0.35 * px per 10 dB
+    markThresh: 2.0,     // box ink / (2r * stroke) needed to call something a mark (a bare line scores ~1-1.4)
+    midThreshMult: 1.35, // mid-octave columns need more evidence (lines cross them between symbols)
+    edgeMinCoverage: 0.45,
+    lineWeight: 2.0,
+    maxNodeScore: 6,
+  };
+
+  function strokeWidth(mask, w, box) {
+    const runs = [];
+    for (let y = box.y0; y <= box.y1; y += 2) {
+      let r = 0;
+      for (let x = box.x0; x <= box.x1; x++) { if (mask[y * w + x]) r++; else if (r) { runs.push(r); r = 0; } }
+    }
+    const vr = [];
+    for (let x = box.x0; x <= box.x1; x += 2) {
+      let r = 0;
+      for (let y = box.y0; y <= box.y1; y++) { if (mask[y * w + x]) r++; else if (r) { vr.push(r); r = 0; } }
+    }
+    return Math.max(1, Math.min(AG.util.percentile(runs, 0.3), AG.util.percentile(vr, 0.3)));
+  }
+
+  function findNodes(S, grid, r, t, p, U) {
+    // U (optional): integral of the OTHER ear's ink. A mark found only there is 'shared' (this ear's symbol may be hidden under it).
+    const nodes = [];
+    const y0 = Math.max(0, Math.floor(grid.plot.y0 - r)), y1 = Math.floor(grid.plot.y1 + r);
+    grid.columns.forEach((col, ci) => {
+      const x = col.x, c = [];
+      const own = [];
+      for (let y = y0; y <= y1; y++) {
+        const o = S.sum(x - r, y - r, x + r, y + r) / (2 * r * t);
+        own.push(o);
+        c.push(U ? Math.max(o, U.sum(x - r, y - r, x + r, y + r) / (2 * r * t)) : o);
+      }
+      // Local maxima with plateau midpoint.
+      for (let i = 0; i < c.length; i++) {
+        if (c[i] < p.markThresh * (col.mid ? p.midThreshMult : 1)) continue;
+        let isMax = true;
+        const win = Math.max(2, Math.round(r * 0.6));
+        for (let k = -win; k <= win && isMax; k++) if (c[i + k] > c[i]) isMax = false;
+        if (!isMax) continue;
+        let a = i, b = i;
+        while (a > 0 && c[a - 1] >= c[i] * 0.97) a--;
+        while (b < c.length - 1 && c[b + 1] >= c[i] * 0.97) b++;
+        const yc = y0 + (a + b) / 2;
+        const dbExact = grid.dbForY(yc);
+        const db = Math.round(dbExact / 5) * 5;
+        if (nodes.some((n) => n.col === ci && n.db === db)) { i = b; continue; }
+        const ownNorm = own[Math.round((a + b) / 2)];
+        const shared = U ? ownNorm < p.markThresh : false;
+        nodes.push({ id: nodes.length, col: ci, freq: col.freq, mid: col.mid, x, y: yc, db, dbExact: +dbExact.toFixed(1), norm: +(shared ? ownNorm : c[i]).toFixed(2), shared });
+        i = b;
+      }
+    });
+    return nodes;
+  }
+
+  function coverage(S, a, b, r, tol) {
+    const L = Math.hypot(b.x - a.x, b.y - a.y);
+    const start = Math.min(r * 0.9, L / 2), end = L - Math.min(r * 0.9, L / 2);
+    if (end - start < 2) return 1;
+    let hits = 0, n = 0;
+    for (let s = start; s <= end; s += 1.5) {
+      const px = a.x + ((b.x - a.x) * s) / L, py = a.y + ((b.y - a.y) * s) / L;
+      n++;
+      if (S.sum(px - tol, py - tol, px + tol, py + tol) > 0) hits++;
+    }
+    return n ? hits / n : 0;
+  }
+
+  // Longest path over a DAG ordered by column.
+  function bestPath(nodes, S, grid, r, t, p, excluded, U) {
+    const tol = Math.max(1.5, t);
+    const usable = nodes.filter((n) => !excluded.has(n.id)).sort((a, b) => a.col - b.col);
+    const score = new Map(), prev = new Map(), edgeCov = new Map();
+    // A shared (occluded) node scores a little on its own; it only wins if this ear's line leads into it.
+    const nodeScore = (n) => (n.shared ? 0.3 : Math.min(n.norm, p.maxNodeScore) - p.markThresh + 1);
+    let best = null;
+    for (const n of usable) {
+      let s = nodeScore(n), pr = null;
+      for (const m of usable) {
+        if (m.col >= n.col) break;
+        let cov = coverage(S, m, n, r, tol), w8 = p.lineWeight;
+        // Into a hidden (shared) point, this ear's line may itself be hidden under the other ear's line.
+        if (cov < p.edgeMinCoverage && n.shared && U) { cov = coverage(U, m, n, r, tol); w8 = p.lineWeight * 0.6; }
+        if (cov < p.edgeMinCoverage) continue;
+        // Skipping a non-mid column that sits between them costs a little (untested octave is uncommon).
+        let skipped = 0;
+        for (let c = m.col + 1; c < n.col; c++) if (!grid.columns[c].mid) skipped++;
+        const cand = score.get(m.id) + nodeScore(n) + cov * w8 - skipped * 0.75;
+        if (cand > s) { s = cand; pr = m; edgeCov.set(n.id, +cov.toFixed(2)); }
+      }
+      score.set(n.id, s); prev.set(n.id, pr);
+      if (!best || s > score.get(best.id)) best = n;
+    }
+    if (!best) return { nodes: [], score: 0 };
+    const path = [];
+    for (let n = best; n; n = prev.get(n.id)) path.unshift({ ...n, edgeIn: edgeCov.get(n.id) ?? null });
+    return { nodes: path, score: +score.get(best.id).toFixed(2) };
+  }
+
+  function traceChannel(mask, w, h, grid, settings, unionS) {
+    const p = Object.assign({}, DEFAULTS, settings.trace || {});
+    const r = p.symbolR || Math.max(3, grid.rowPx * 0.35);
+    const t = strokeWidth(mask, w, grid.plot);
+    const S = AG.util.integral(mask, w, h);
+    const nodes = findNodes(S, grid, r, t, p, unionS);
+    return { S, U: unionS, r, t, nodes, p };
+  }
+
+  AG.trace = { traceChannel, bestPath, coverage, DEFAULTS };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+// Stage 4: read the mark at a chosen point. Only narrow questions are asked here
+// (O vs triangle, X vs square, angle vs bracket), because the line already fixed position and ear.
+(function (root) {
+  'use strict';
+  const AG = (root.AG = root.AG || {});
+
+  function runH(mask, w, y, x0, x1) {
+    let best = 0, cur = 0, gap = 0;
+    for (let x = Math.floor(x0); x <= x1; x++) {
+      if (mask[y * w + x]) { cur += gap ? gap + 1 : 1; gap = 0; if (cur > best) best = cur; }
+      else if (cur && gap < 1) gap++; else { cur = 0; gap = 0; }
+    }
+    return best;
+  }
+  function runV(mask, w, x, y0, y1) {
+    let best = 0, cur = 0, gap = 0;
+    for (let y = Math.floor(y0); y <= y1; y++) {
+      if (mask[y * w + x]) { cur += gap ? gap + 1 : 1; gap = 0; if (cur > best) best = cur; }
+      else if (cur && gap < 1) gap++; else { cur = 0; gap = 0; }
+    }
+    return best;
+  }
+
+  // Features for an air-conduction mark centred on (cx, cy) with search radius r.
+  function acFeatures(mask, w, h, cx, cy, r) {
+    const R = r * 1.1;
+    const c = Math.max(1.5, r * 0.22);
+    let ink = 0, tot = 0;
+    for (let y = Math.round(cy - c); y <= Math.round(cy + c); y++) for (let x = Math.round(cx - c); x <= Math.round(cx + c); x++) {
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      tot++; if (mask[y * w + x]) ink++;
+    }
+    let bottom = 0, top = 0;
+    for (let y = Math.round(cy + r * 0.35); y <= Math.min(h - 1, Math.round(cy + R)); y++) bottom = Math.max(bottom, runH(mask, w, y, Math.max(0, cx - R), Math.min(w - 1, cx + R)));
+    for (let y = Math.max(0, Math.round(cy - R)); y <= Math.round(cy - r * 0.35); y++) top = Math.max(top, runH(mask, w, y, Math.max(0, cx - R), Math.min(w - 1, cx + R)));
+    let leftV = 0, rightV = 0;
+    for (let x = Math.round(cx - R); x <= Math.round(cx - r * 0.35); x++) if (x >= 0) leftV = Math.max(leftV, runV(mask, w, x, Math.max(0, cy - R), Math.min(h - 1, cy + R)));
+    for (let x = Math.round(cx + r * 0.35); x <= Math.round(cx + R); x++) if (x < w) rightV = Math.max(rightV, runV(mask, w, x, Math.max(0, cy - R), Math.min(h - 1, cy + R)));
+    // Ink straight above and below the centre at the rim: O, triangle and square have it; a bare X does not.
+    const vprobe = (ya, yb) => { let n = 0; for (let y = Math.round(ya); y <= Math.round(yb); y++) for (let x = Math.round(cx) - 1; x <= Math.round(cx) + 1; x++) if (x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x]) n++; return n > 0; };
+    const ringTop = vprobe(cy - r * 1.05, cy - r * 0.5), ringBottom = vprobe(cy + r * 0.5, cy + r * 1.05);
+    return {
+      ring: ringTop && ringBottom,
+      centerFill: tot ? +(ink / tot).toFixed(2) : 0,
+      bottomBar: +(bottom / r).toFixed(2),
+      topBar: +(top / r).toFixed(2),
+      sideBars: +(Math.min(leftV, rightV) / r).toFixed(2),
+    };
+  }
+
+  // Returns one of 'O', 'tri', 'X', 'sq', or 'OX' (an O and an X drawn on top of each other = both ears).
+  function acKind(f, th = {}, allowCombined = false) {
+    const fill = th.centerFill ?? 0.35, side = th.sideBars ?? 1.3, triDiff = th.triBarDiff ?? 0.5;
+    if (f.centerFill >= fill) return allowCombined && f.ring && f.sideBars < side ? 'OX' : 'X';
+    if (f.sideBars >= side) return 'sq';                       // two straight vertical sides
+    if (f.bottomBar - f.topBar >= triDiff) return 'tri';      // flat base, pointed top
+    return 'O';
+  }
+  const KIND_EAR = { O: 'right', tri: 'right', X: 'left', sq: 'left', OX: 'both' };
+  const KIND_MASKED = { O: false, tri: true, X: false, sq: true, OX: false };
+
+  // Bone conduction component: bracket (masked) has a long straight vertical stroke; angle does not.
+  function bcMasked(mask, w, comp) {
+    const hgt = comp.y1 - comp.y0 + 1;
+    let best = 0;
+    for (let x = comp.x0; x <= comp.x1; x++) best = Math.max(best, runV(mask, w, x, comp.y0, comp.y1));
+    return { masked: best >= hgt * 0.75, vRatio: +(best / hgt).toFixed(2) };
+  }
+
+  AG.symbols = { acFeatures, acKind, bcMasked, KIND_EAR, KIND_MASKED };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+// Stage 5: orchestration. extract(img, settings) -> { result, diag, overlay }
+//   result : { right: { ac: { "<freq>": { db, masked } }, bc: {...} }, left: {...} }
+//   diag   : per-stage numbers, written so a text-only model can debug from them.
+//   grid   : the calibration used (columns, xForFreq, yForDb), so tests can draw expected marks.
+//   overlay: list of shapes for the debug image (drawn by the page or by tests/synth.js).
+(function (root) {
+  'use strict';
+  const AG = (root.AG = root.AG || {});
+
+  function emptyResult() { return { right: { ac: {}, bc: {} }, left: { ac: {}, bc: {} } }; }
+
+  function channelMasks(img, ink, grid) {
+    const { width: w, height: h } = img;
+    const L = ink.labels, G = grid.gridMask, P = grid.plot;
+    const pad = Math.round(grid.rowPx * 0.6);
+    const inPlot = (x, y) => x >= P.x0 - pad && x <= P.x1 + pad && y >= P.y0 - pad && y <= P.y1 + pad;
+    const right = new Uint8Array(w * h), left = new Uint8Array(w * h), all = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (!inPlot(x, y) || G[i] || L[i] === AG.ink.BG) continue;
+      all[i] = 1;
+      if (L[i] === AG.ink.RED) right[i] = 1;
+      if (L[i] === AG.ink.BLUE) left[i] = 1;
+    }
+    return ink.mode === 'color' ? { right, left } : { all };
+  }
+
+  function classifyPath(path, mask, w, h, r, th, allowCombined) {
+    const votes = { right: 0, left: 0 };
+    for (const n of path.nodes) {
+      n.features = AG.symbols.acFeatures(mask, w, h, n.x, n.y, r);
+      n.kind = n.shared ? null : AG.symbols.acKind(n.features, th, allowCombined);
+      if (!n.kind) continue; // occluded: ear comes from the line, masking unknown (reported unmasked)
+      const e = AG.symbols.KIND_EAR[n.kind];
+      if (e !== 'both') votes[e]++;
+    }
+    path.votes = votes;
+    return path;
+  }
+
+  // Remove ink explained by the AC path(s) and pick up leftover marks beside a column = bone conduction.
+  function bonePass(mask, w, h, grid, paths, r, t, earHint) {
+    const resid = new Uint8Array(mask);
+    const tol = Math.max(2, t + 1);
+    const clearDisk = (cx, cy, rad) => {
+      for (let y = Math.floor(cy - rad); y <= cy + rad; y++) for (let x = Math.floor(cx - rad); x <= cx + rad; x++)
+        if (x >= 0 && y >= 0 && x < w && y < h && Math.hypot(x - cx, y - cy) <= rad) resid[y * w + x] = 0;
+    };
+    for (const p of paths) {
+      p.nodes.forEach((n, i) => {
+        clearDisk(n.x, n.y, r * 1.0);
+        if (i === 0) return;
+        const m = p.nodes[i - 1], L = Math.hypot(n.x - m.x, n.y - m.y);
+        for (let s = 0; s <= L; s += 1) clearDisk(m.x + ((n.x - m.x) * s) / L, m.y + ((n.y - m.y) * s) / L, tol);
+      });
+    }
+    const comps = AG.util.components(resid, w, h, grid.plot);
+    const out = [];
+    for (const c of comps) {
+      const bh = c.y1 - c.y0 + 1, bw = c.x1 - c.x0 + 1;
+      if (c.n < r * t * 0.8 || bh < r * 0.6 || bh > r * 3 || bw > r * 2.5) continue;
+      const cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2;
+      let col = null, dx = Infinity;
+      for (const k of grid.columns) if (Math.abs(cx - k.x) < Math.abs(dx)) { dx = cx - k.x; col = k; }
+      if (Math.abs(dx) > r * 1.8 || Math.abs(dx) < r * 0.2) continue;
+      const ear = earHint || (dx < 0 ? 'right' : 'left');
+      const m = AG.symbols.bcMasked(resid, w, c);
+      out.push({ ear, freq: col.freq, x: cx, y: cy, db: Math.round(grid.dbForY(cy) / 5) * 5, dbExact: +grid.dbForY(cy).toFixed(1), masked: m.masked, vRatio: m.vRatio, dx: +dx.toFixed(1), box: [c.x0, c.y0, c.x1, c.y1] });
+    }
+    return out;
+  }
+
+  function extract(img, settings = {}) {
+    const { width: w, height: h } = img;
+    const diag = { settings, stages: {} };
+    const overlay = [];
+    const result = emptyResult();
+
+    const ink = AG.ink.classify(img, settings.ink || { mode: settings.mode });
+    diag.stages.ink = { mode: ink.mode, counts: ink.counts };
+
+    const grid = AG.grid.detect(img, ink, settings);
+    diag.stages.grid = grid.diag;
+    if (!grid.ok) return { result, diag, overlay, ok: false };
+    const P = grid.plot;
+    overlay.push({ t: 'rect', x0: P.x0, y0: P.y0, x1: P.x1, y1: P.y1, c: 'green' });
+    for (const c of grid.columns) overlay.push({ t: 'line', x0: c.x, y0: P.y0, x1: c.x, y1: P.y1, c: c.mid ? 'lightgreen' : 'green', label: String(c.freq) });
+
+    const masks = channelMasks(img, ink, grid);
+    const th = settings.symbols || {};
+    const ears = {};
+    if (ink.mode === 'color') {
+      // Each ear may borrow a mark from the other ear's ink (its symbol can hide this ear's symbol).
+      const otherS = { right: AG.util.integral(masks.left, w, h), left: AG.util.integral(masks.right, w, h) };
+      // In color mode each channel holds one ear, so lines can't double up at mid-octave columns.
+      const colorSettings = Object.assign({}, settings, { trace: Object.assign({ midThreshMult: 1 }, settings.trace || {}) });
+      for (const ear of ['right', 'left']) {
+        const ch = AG.trace.traceChannel(masks[ear], w, h, grid, colorSettings, otherS[ear]);
+        const path = classifyPath(AG.trace.bestPath(ch.nodes, ch.S, grid, ch.r, ch.t, ch.p, new Set(), ch.U), masks[ear], w, h, ch.r, th);
+        ears[ear] = { ch, path, mask: masks[ear] };
+      }
+    } else {
+      const ch = AG.trace.traceChannel(masks.all, w, h, grid, settings);
+      const p1 = classifyPath(AG.trace.bestPath(ch.nodes, ch.S, grid, ch.r, ch.t, ch.p, new Set()), masks.all, w, h, ch.r, th, true);
+      // The second ear may reuse a combined O+X point; every other point of the first path is taken.
+      const taken = new Set(p1.nodes.filter((n) => n.kind !== 'OX').map((n) => n.id));
+      const p2 = classifyPath(AG.trace.bestPath(ch.nodes, ch.S, grid, ch.r, ch.t, ch.p, taken), masks.all, w, h, ch.r, th, true);
+      // Ear assignment by symbol votes; if both lean the same way, the stronger lean keeps it.
+      const lean = (p) => (p.votes.right - p.votes.left) / Math.max(1, p.nodes.length);
+      let r1 = lean(p1) >= lean(p2);
+      if (!p2.nodes.length) r1 = lean(p1) >= 0;
+      ears.right = { ch, path: r1 ? p1 : p2, mask: masks.all };
+      ears.left = { ch, path: r1 ? p2 : p1, mask: masks.all };
+    }
+
+    diag.stages.trace = {};
+    for (const ear of ['right', 'left']) {
+      const { ch, path } = ears[ear];
+      diag.stages.trace[ear] = {
+        symbolR: +ch.r.toFixed(1), stroke: ch.t, candidates: ch.nodes.length,
+        candidateList: ch.nodes.map((n) => `${n.freq}@${n.db}(norm ${n.norm})`),
+        pathScore: path.score, votes: path.votes,
+        path: path.nodes.map((n) => ({ freq: n.freq, db: n.db, shared: n.shared || undefined, dbExact: n.dbExact, norm: n.norm, edgeIn: n.edgeIn, kind: n.kind, features: n.features })),
+      };
+      const col = ear === 'right' ? 'red' : 'blue';
+      for (const n of ch.nodes) overlay.push({ t: 'box', x: n.x, y: n.y, r: ch.r, c: 'gray' });
+      path.nodes.forEach((n, i) => {
+        result[ear].ac[n.freq] = { db: n.db, masked: !!AG.symbols.KIND_MASKED[n.kind] };
+        if (n.shared) result[ear].ac[n.freq].occluded = true;
+        overlay.push({ t: 'mark', x: n.x, y: n.y, r: ch.r, c: col, label: `${n.db}${AG.symbols.KIND_MASKED[n.kind] ? 'm' : ''}` });
+        if (i) overlay.push({ t: 'line', x0: path.nodes[i - 1].x, y0: path.nodes[i - 1].y, x1: n.x, y1: n.y, c: col, w: 2 });
+      });
+    }
+
+    // Bone conduction.
+    let bc = [];
+    if (ink.mode === 'color') {
+      for (const ear of ['right', 'left']) bc = bc.concat(bonePass(ears[ear].mask, w, h, grid, [ears[ear].path], ears[ear].ch.r, ears[ear].ch.t, ear));
+    } else {
+      bc = bonePass(masks.all, w, h, grid, [ears.right.path, ears.left.path], ears.right.ch.r, ears.right.ch.t, null);
+    }
+    diag.stages.bone = bc.map((b) => ({ ear: b.ear, freq: b.freq, db: b.db, dbExact: b.dbExact, masked: b.masked, vRatio: b.vRatio, dx: b.dx }));
+    for (const b of bc) {
+      const prev = result[b.ear].bc[b.freq];
+      if (!prev) result[b.ear].bc[b.freq] = { db: b.db, masked: b.masked };
+      overlay.push({ t: 'rect', x0: b.box[0], y0: b.box[1], x1: b.box[2], y1: b.box[3], c: b.ear === 'right' ? 'red' : 'blue', label: `${b.db}${b.masked ? 'm' : ''}` });
+    }
+    return { result, diag, overlay, ok: true, grid };
+  }
+
+  // Compare a result against expected. Returns per-item rows + summary counts.
+  function compare(result, expected) {
+    const rows = [];
+    for (const ear of ['right', 'left']) for (const kind of ['ac', 'bc']) {
+      const got = (result[ear] || {})[kind] || {}, exp = ((expected[ear] || {})[kind]) || {};
+      const freqs = new Set([...Object.keys(got), ...Object.keys(exp)]);
+      for (const f of [...freqs].sort((a, b) => a - b)) {
+        const g = got[f], e = exp[f];
+        let status;
+        if (!e) status = 'extra';
+        else if (!g) status = 'missing';
+        else if (g.db !== e.db) status = Math.abs(g.db - e.db) <= 5 ? 'off5' : 'wrong';
+        else if (!!g.masked !== !!e.masked) status = 'maskflag';
+        else status = 'ok';
+        rows.push({ ear, kind, freq: +f, status, got: g || null, exp: e || null });
+      }
+    }
+    const s = { expected: 0, ok: 0, off5: 0, wrong: 0, missing: 0, extra: 0, maskflag: 0 };
+    for (const r of rows) { s[r.status]++; if (r.exp) s.expected++; }
+    return { rows, summary: s };
+  }
+
+  AG.extract = extract;
+  AG.compare = compare;
+  AG.VERSION = '0.1.0';
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const FREQS = [125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000];
+  const ROWS = [['right', 'ac', 'R AC'], ['right', 'bc', 'R BC'], ['left', 'ac', 'L AC'], ['left', 'bc', 'L BC']];
+  let img = null, srcCanvas = null, last = null, edited = new Set();
+  $('ver').textContent = 'v' + AG.VERSION;
+
+  function settings() {
+    const s = { dbTop: +$('dbTop').value, mode: $('mode').value };
+    if ($('freqStart').value) s.freqStart = +$('freqStart').value;
+    return s;
+  }
+
+  function loadImage(blob) {
+    const url = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => {
+      srcCanvas = document.createElement('canvas');
+      srcCanvas.width = im.naturalWidth; srcCanvas.height = im.naturalHeight;
+      const cx = srcCanvas.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, srcCanvas.width, srcCanvas.height);
+      cx.drawImage(im, 0, 0);
+      img = cx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+      URL.revokeObjectURL(url);
+      $('drop').classList.add('has');
+      edited = new Set();
+      run();
+    };
+    im.src = url;
+  }
+
+  function run() {
+    if (!img) return;
+    const t0 = performance.now();
+    last = AG.extract(img, settings());
+    last.ms = Math.round(performance.now() - t0);
+    const g = last.diag.stages.grid || {};
+    const warn = (g.warnings || []).concat(last.ok ? [] : ['Could not find the grid.']);
+    $('status').className = warn.length ? 'warn' : '';
+    $('status').textContent = (last.ok ? `Read in ${last.ms} ms · ${last.diag.stages.ink.mode === 'color' ? 'red/blue ink' : 'one ink color'}` : 'Grid not found') + (warn.length ? ' · ' + warn.join('; ') : '');
+    renderTable(last.result);
+    draw();
+    $('diag').textContent = JSON.stringify(last.diag.stages, null, 1);
+  }
+
+  function cellText(v) { return v ? `${v.db}${v.masked ? 'm' : ''}${v.nr ? 'NR' : ''}` : ''; }
+  function parseCell(t) {
+    t = t.trim(); if (!t) return null;
+    const m = t.match(/^(-?\d+)\s*(m)?\s*(nr)?$/i);
+    return m ? { db: +m[1], masked: !!m[2], nr: !!m[3] || undefined } : undefined;
+  }
+
+  function renderTable(result) {
+    const used = new Set();
+    for (const [ear, kind] of ROWS) Object.keys(result[ear][kind]).forEach((f) => used.add(+f));
+    const freqs = FREQS.filter((f) => used.has(f) || [250, 500, 1000, 2000, 4000, 8000].includes(f));
+    let h = '<tr><th></th>' + freqs.map((f) => `<th>${f >= 1000 ? f / 1000 + 'k' : f}</th>`).join('') + '</tr>';
+    for (const [ear, kind, label] of ROWS) {
+      h += `<tr class="${ear === 'right' ? 'rowR' : 'rowL'}"><th>${label}</th>`;
+      for (const f of freqs) {
+        const v = result[ear][kind][f], key = `${ear}|${kind}|${f}`;
+        const cls = edited.has(key) ? 'edited' : v && v.occluded ? 'occluded' : '';
+        h += `<td class="${cls}"><input data-key="${key}" value="${cellText(v)}"></td>`;
+      }
+      h += '</tr>';
+    }
+    $('tbl').innerHTML = h;
+    $('tbl').querySelectorAll('input').forEach((inp) => inp.addEventListener('change', () => {
+      const [ear, kind, f] = inp.dataset.key.split('|');
+      const v = parseCell(inp.value);
+      if (v === undefined) { inp.style.color = '#c00'; return; }
+      inp.style.color = '';
+      if (v) last.result[ear][kind][f] = v; else delete last.result[ear][kind][f];
+      edited.add(inp.dataset.key);
+      inp.parentElement.className = 'edited';
+    }));
+  }
+
+  const COL = { red: '#e00', blue: '#0046ff', green: '#00a03c', lightgreen: '#78d28c', gray: '#999' };
+  function draw() {
+    const c = $('view'), cx = c.getContext('2d');
+    c.width = srcCanvas.width; c.height = srcCanvas.height;
+    cx.drawImage(srcCanvas, 0, 0);
+    if (!$('showOverlay').checked || !last) return;
+    cx.fillStyle = 'rgba(255,255,255,0.45)'; cx.fillRect(0, 0, c.width, c.height);
+    cx.font = '11px system-ui'; cx.lineWidth = 1;
+    for (const s of last.overlay) {
+      cx.strokeStyle = cx.fillStyle = COL[s.c] || '#999';
+      if (s.t === 'box') { if ($('showCands').checked) cx.strokeRect(s.x - s.r, s.y - s.r, 2 * s.r, 2 * s.r); continue; }
+      cx.lineWidth = s.w || (s.t === 'mark' ? 2 : 1);
+      cx.beginPath();
+      if (s.t === 'line') { cx.moveTo(s.x0, s.y0); cx.lineTo(s.x1, s.y1); cx.stroke(); }
+      else if (s.t === 'rect') { cx.strokeRect(s.x0, s.y0, s.x1 - s.x0, s.y1 - s.y0); if (s.label) cx.fillText(s.label, s.x1 + 2, s.y0 + 8); }
+      else if (s.t === 'mark') { cx.arc(s.x, s.y, s.r, 0, Math.PI * 2); cx.stroke(); if (s.label) cx.fillText(s.label, s.x + s.r + 2, s.y - s.r); }
+    }
+  }
+
+  function tableTSV() {
+    const freqs = [...$('tbl').querySelectorAll('tr:first-child th')].slice(1).map((th) => th.textContent);
+    const lines = [['', ...freqs].join('\t')];
+    $('tbl').querySelectorAll('tr').forEach((tr, i) => { if (i) lines.push([tr.querySelector('th').textContent, ...[...tr.querySelectorAll('input')].map((x) => x.value)].join('\t')); });
+    return lines.join('\n');
+  }
+
+  // Save the graph area only (never the header, which may hold patient details) + the corrected values.
+  function saveCase() {
+    if (!last || !last.ok) { alert('Nothing to save: the grid was not found.'); return; }
+    const p = last.diag.stages.grid.plot, pad = 40;
+    const x0 = Math.max(0, p.x0 - pad), y0 = Math.max(0, p.y0 - pad);
+    const x1 = Math.min(srcCanvas.width, p.x1 + pad), y1 = Math.min(srcCanvas.height, p.y1 + pad);
+    const out = document.createElement('canvas'); out.width = x1 - x0; out.height = y1 - y0;
+    out.getContext('2d').drawImage(srcCanvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+    const name = `case-${stamp}`;
+    const clean = JSON.parse(JSON.stringify(last.result));
+    for (const ear of ['right', 'left']) for (const k of ['ac', 'bc']) for (const f in clean[ear][k]) delete clean[ear][k][f].occluded;
+    const expected = { right: clean.right, left: clean.left, settings: settings(), source: { savedBy: 'index.html', version: AG.VERSION, editedCells: [...edited] }, extractorSaid: (() => { const r = AG.extract(cropImg(x0, y0, out.width, out.height), settings()).result; return r; })() };
+    out.toBlob((b) => { dl(b, name + '.png'); dl(new Blob([JSON.stringify(expected, null, 1)], { type: 'application/json' }), name + '.expected.json'); });
+    $('status').textContent = `Saved ${name}.png and ${name}.expected.json to your Downloads. Move both into Audiogram_Reader/tests/fixtures/real/ (that folder is kept out of git).`;
+  }
+  function cropImg(x, y, w, h) { return srcCanvas.getContext('2d').getImageData(x, y, w, h); }
+  function dl(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+
+  document.addEventListener('paste', (e) => {
+    const item = [...(e.clipboardData || {}).items || []].find((i) => i.type.startsWith('image/'));
+    if (item) { e.preventDefault(); loadImage(item.getAsFile()); }
+  });
+  $('drop').addEventListener('dragover', (e) => e.preventDefault());
+  $('drop').addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) loadImage(f); });
+  $('showOverlay').addEventListener('change', draw);
+  $('showCands').addEventListener('change', draw);
+  $('rerun').addEventListener('click', () => { edited = new Set(); run(); });
+  $('copy').addEventListener('click', () => navigator.clipboard.writeText(tableTSV()).then(() => ($('status').textContent = 'Table copied.')));
+  $('report').addEventListener('click', saveCase);
+  $('clear').addEventListener('click', () => { img = null; last = null; $('drop').classList.remove('has'); $('tbl').innerHTML = ''; $('status').textContent = 'Waiting for an image.'; });
+})();
+</script>
+</body>
+</html>
