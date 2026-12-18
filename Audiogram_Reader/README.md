@@ -87,6 +87,8 @@ Baseline: 484 of 581 synthetic values correct (83%); started at 298 (51%).
 - Small images fail badly: axis label text is taken for a missing top gridline, which shifts every value by 10 dB.
 - A bone mark at the same level as its ear's air mark touches it and gets erased with it (missed).
 - In black ink, frequency labels above the plot become (unused) mark candidates at the top of the scale.
+- No confidence per value: the page shows a doubtful value just like a sure one.
+- Not handled yet: no-response arrows, soundfield/aided symbols, photos of paper (tilted or unevenly lit).
 
 Fixed:
 
@@ -99,5 +101,3 @@ Fixed:
 - v0.2.0: points at the ends of a line (first and last frequency) were missed, then reported as made-up bone values.
   End marks now pass a lower bar (they only have a line on one side), but only as the first or last point of a path.
   The bone search now reaches past the left and right plot edges.
-- No confidence per value: the page shows a doubtful value just like a sure one.
-- Not handled yet: no-response arrows, soundfield/aided symbols, photos of paper (tilted or unevenly lit).
