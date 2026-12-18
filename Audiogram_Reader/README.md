@@ -60,6 +60,26 @@ the run exits with an error if any case got worse than its baseline.
 That folder is **kept out of git** because this repository is public (see its README).
 Aim for 20+ real cases from the sources you actually use; they matter more than the synthetic ones.
 
+## Sharing real-case results with Claude (without the images)
+
+Whenever real cases exist, `npm run test:reader` also writes `tests/out/share-with-claude.md`. Paste or attach that
+file. It holds **no images**, but it does contain the threshold values (expected and found).
+
+For each real case it has:
+
+- **Errors**: which values were missed, wrong, or extra.
+- **Style summary**: how the image looks, measured from the pixels: size, ink colours, grid spacing and line
+  thickness, symbol size, line thickness, and whether each ear's line is dashed.
+- **`synthStyle`**: the same thing as drawing options. Added to `styles` in `tests/cases.mjs`, it makes the generator
+  draw look-alikes in that style, so a real failure can be reproduced and fixed without the real image.
+  The look-alike is close, not exact: in testing it reproduced most, but not all, of the original's mistakes.
+- **Diagnostics** (collapsed): the reader's internal numbers for that case.
+
+The routine: paste the share file → Claude adds a matching synthetic style and fixes against it → you re-run
+the tests locally to confirm your real cases improved.
+
+Don't share the report images in `tests/out/`: they show the audiogram.
+
 ## Known weaknesses (starting point, Dec 2026)
 
 Baseline: 298 of 581 synthetic values correct (51%). From the first review:

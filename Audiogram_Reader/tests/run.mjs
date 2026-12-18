@@ -6,6 +6,8 @@
 //   npm run test:reader -- --all-images    write a report image for every case, not just failing ones
 //
 // Report images (expected | reader found, mistakes circled in orange) go to tests/out/.
+// When real cases exist, tests/out/share-with-claude.md collects their errors, style summaries and
+// diagnostics with no images, ready to paste into a conversation.
 // Exit code 1 when any case scores lower than its baseline.
 
 import { createRequire } from 'node:module';
@@ -53,6 +55,7 @@ await page.goto(pathToFileURL(page_).href);
 await page.addScriptTag({ path: path.join(here, 'synth.js') });
 
 const results = {};
+const share = [];
 const lines = [];
 let regressed = 0, improved = 0;
 for (const c of cases) {
@@ -68,9 +71,11 @@ for (const c of cases) {
   const tag = !prev ? ' NEW' : delta < 0 ? ` WORSE (was ${prev.ok})` : delta > 0 ? ` BETTER (was ${prev.ok})` : '';
   const perfect = s.ok === s.expected && !s.extra;
   lines.push({ name: c.name, text: `${perfect ? '  ' : '✗ '}${c.name.padEnd(44)} ${String(s.ok).padStart(2)}/${String(s.expected).padEnd(2)} ${res.ok ? '' : 'GRID NOT FOUND '}${tag}`, errors: res.errors, warnings: res.warnings });
+  if (c.png) share.push({ name: c.name, perfect, score: `${s.ok}/${s.expected}`, extra: s.extra, errors: res.errors, style: res.style, diag: res.diag, settings: c.expected.settings || {} });
   if (allImages || !perfect) fs.writeFileSync(path.join(outDir, `${slug(c.name)}.png`), Buffer.from(res.png.split(',')[1], 'base64'));
   if (!perfect) fs.writeFileSync(path.join(outDir, `${slug(c.name)}.diag.json`), JSON.stringify({ errors: res.errors, diag: res.diag }, null, 1));
 }
+const version = await page.evaluate(() => AG.VERSION);
 await browser.close();
 
 for (const l of lines) {
@@ -92,6 +97,12 @@ console.log(`\nTOTAL ${T.ok}/${T.expected} values correct (${Math.round((100 * T
   (Object.keys(baseline).length ? ` · ${improved} case(s) better, ${regressed} worse than baseline` : ' · no baseline yet'));
 console.log(`Report images for imperfect cases: ${path.relative(process.cwd(), outDir)}/`);
 
+if (share.length) {
+  const file = path.join(outDir, 'share-with-claude.md');
+  fs.writeFileSync(file, shareFile(share, version));
+  console.log(`Share file (no images; does contain threshold values): ${path.relative(process.cwd(), file)}`);
+}
+
 if (saveBaseline) {
   // Keep baseline entries for cases that were filtered out of this run.
   const merged = { ...baseline, ...results };
@@ -100,4 +111,34 @@ if (saveBaseline) {
   console.log(`Baseline saved (${Object.keys(results).length} case(s) updated).`);
 } else if (regressed) {
   process.exitCode = 1;
+}
+
+// Markdown summary of the real cases for pasting into a conversation. No pixels: errors, style and diagnostics only.
+function shareFile(cases, version) {
+  const bad = cases.filter((c) => !c.perfect);
+  const st = (c) => c.style || {};
+  const md = [
+    '# Audiogram Reader: real-case results',
+    '',
+    'No images are included. This file does contain threshold values (expected and found) for each case.',
+    `Reader v${version} · ${cases.length} real case(s), ${bad.length} with errors · ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+    '',
+    '## Overview',
+    '',
+    '| Case | Correct | Extra | Image | Ink | Symbol px (R/L) | px per 10 dB | Grid warnings |',
+    '|---|---|---|---|---|---|---|---|',
+    ...cases.map((c) => {
+      const s = st(c), e = s.ears || {};
+      return `| ${c.name.replace('real / ', '')} | ${c.score} | ${c.extra} | ${s.image ? s.image.width + '×' + s.image.height : ''} | ${s.ink ? s.ink.mode : ''} | ${e.right ? `${e.right.symbolSizePx}/${e.left.symbolSizePx}` : ''} | ${s.grid ? s.grid.pxPer10dB : 'grid not found'} | ${s.grid ? s.grid.warnings.join('; ') : ''} |`;
+    }),
+    '',
+  ];
+  for (const c of bad) {
+    md.push(`## ${c.name.replace('real / ', '')}: ${c.score} correct, ${c.extra} extra`, '');
+    if (Object.keys(c.settings).length) md.push(`Settings used: \`${JSON.stringify(c.settings)}\``, '');
+    md.push('Errors:', '', ...c.errors.map((e) => `- ${e}`), '');
+    md.push('Style summary (`synthStyle` draws a look-alike in tests/cases.mjs):', '', '```json', JSON.stringify(c.style, null, 1), '```', '');
+    md.push('<details><summary>Reader diagnostics</summary>', '', '```json', JSON.stringify(c.diag, null, 1), '```', '', '</details>', '');
+  }
+  return md.join('\n');
 }
