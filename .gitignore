@@ -23,3 +23,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Audiogram Reader: test output, and real test images (patient data never goes in this public repo)
+Audiogram_Reader/tests/out/
+Audiogram_Reader/tests/fixtures/real/*
+!Audiogram_Reader/tests/fixtures/real/README.md
