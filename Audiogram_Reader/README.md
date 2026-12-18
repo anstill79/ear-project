@@ -82,16 +82,20 @@ Don't share the report images in `tests/out/`: they show the audiogram.
 
 ## Known weaknesses (starting point, Dec 2026)
 
-Baseline: 356 of 581 synthetic values correct (61%); started at 298 (51%).
+Baseline: 484 of 581 synthetic values correct (83%); started at 298 (51%).
 
 - Small images fail badly: axis label text is taken for a missing top gridline, which shifts every value by 10 dB.
-- Black-ink charts: the reader erases every black pixel on a gridline, which cuts symbols that sit on a gridline in
-  pieces. Pieces can then be read as bone marks.
 - A bone mark at the same level as its ear's air mark touches it and gets erased with it (missed).
-- Identical or overlapping ears lose most points.
+- In black ink, frequency labels above the plot become (unused) mark candidates at the top of the scale.
 
 Fixed:
 
+- v0.3.0: black-ink charts (55% → 98%). Two symbols 5 dB apart merged into one mark between them. The search box
+  is now fitted to the measured symbol size, and symbols are also found as separate ink shapes along each frequency
+  line. Gridline pixels are put back where a stroke crosses the line. Also fixed on the way: a too-large centre test
+  read small or blurred triangles as X; two peaks rounding to the same dB kept the first rather than the stronger;
+  the other ear's ink was scored with this ear's stroke width, so hidden symbols were missed when the two inks
+  differed in thickness.
 - v0.2.0: points at the ends of a line (first and last frequency) were missed, then reported as made-up bone values.
   End marks now pass a lower bar (they only have a line on one side), but only as the first or last point of a path.
   The bone search now reaches past the left and right plot edges.
