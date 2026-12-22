@@ -77,7 +77,8 @@
   </section>
 </main>
 
-<!-- Extractor core. tests/run.mjs loads this page and calls AG.extract directly, so keep the core free of DOM access. -->
+<!-- CORE:START  Extractor core. tests/run.mjs loads this page and calls AG.extract directly, and
+     tests/build-test-page.mjs copies everything between CORE:START and CORE:END into tests.html. Keep it free of DOM access. -->
 <script>
 // Shared helpers. Classic script (no modules) so it runs from file:// in the browser and via require() in Node.
 (function (root) {
@@ -874,6 +875,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
+<!-- CORE:END -->
 <script>
 (function () {
   'use strict';

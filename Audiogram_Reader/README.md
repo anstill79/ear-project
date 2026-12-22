@@ -5,7 +5,24 @@ Everything runs in the browser; the image never leaves the computer.
 
 **Use it:** open `index.html`, paste a screenshot (Ctrl+V) or drop an image file, check the table, fix any cell, copy.
 
-The finished tool is the single file `index.html`. Everything under `tests/` exists only to make it better.
+The finished tool is the single file `index.html`. Everything else exists only to make it better.
+
+## Test page: checking real audiograms (no npm needed)
+
+Open `tests.html` in a browser. It is one self-contained file and blocks all network access, so nothing you
+paste can leave the computer.
+
+1. Paste a screenshot (Ctrl+V), or open or drop image files. Each becomes a case.
+2. The table starts with the reader's values. Fix any that are wrong; grey under each cell is what the reader
+   found, red means it disagrees with you. The pictures show expected (left) and found (right).
+3. Tick **I've checked every value in the table**.
+4. **Copy for Claude** copies the checked cases: correct values, the reader's errors, a style summary and
+   diagnostics. No images and no file names; it does contain threshold values. Paste it into the conversation.
+5. Optional: **Download checked cases** saves each as a graph-area crop (no header) plus its values. Keep them
+   private. Opening the `.png` and `.expected.json` together later re-checks them against a newer reader.
+
+`tests.html` is generated: edit `tests/test-page.template.html`, not `tests.html`. `npm run test:reader`
+rebuilds it from the reader's core (between `CORE:START` and `CORE:END` in `index.html`) and `tests/synth.js`.
 
 ## How the reader works
 
@@ -20,7 +37,7 @@ The finished tool is the single file `index.html`. Everything under `tests/` exi
 
 Keep the core free of page (DOM) code, so the tests can call `AG.extract` directly.
 
-## Development loop
+## Development loop (Claude's side, needs npm)
 
 One-time setup on a new computer (from the ear-project folder):
 
