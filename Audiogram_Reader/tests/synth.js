@@ -87,7 +87,7 @@
     // Expected marks go where the true geometry says (synthetic) or, for real images, where the reader's grid says.
     const g = geom || (out.ok ? { xForFreq: out.grid.xForFreq, yForDb: out.grid.yForDb, r: out.grid.rowPx * 0.25 } : null);
     return {
-      ok: out.ok, ms, summary: cmp.summary,
+      ok: out.ok, ms, summary: cmp.summary, found: out.result,
       errors: bad.map((r) => `${r.ear} ${r.kind.toUpperCase()} ${r.freq}: ${r.status} (expected ${fmt(r.exp)}, got ${fmt(r.got)})`),
       warnings: (out.diag.stages.grid || {}).warnings || [],
       diag: out.diag.stages,

@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
 import { syntheticCases } from './cases.mjs';
+import { buildTestPage } from './build-test-page.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -40,6 +41,9 @@ function realCases() {
     return [{ name: `real / ${f.replace(/\.png$/, '')}`, png: path.join(realDir, f), expected: JSON.parse(fs.readFileSync(exp, 'utf8')) }];
   });
 }
+
+// Keep the single-file test page in step with the reader.
+if (buildTestPage().changed) console.log('Rebuilt tests.html from the reader.');
 
 const cases = [...syntheticCases(), ...realCases()].filter((c) => !only || c.name.includes(only));
 if (!cases.length) { console.log('No cases match.'); process.exit(0); }

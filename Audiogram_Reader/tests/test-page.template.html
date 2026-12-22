@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Nothing leaves this computer: the browser refuses any network request from this page. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'">
+<title>Audiogram Reader – test page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- @@GENERATED@@ -->
+<style>
+  :root { --ink:#111; --mute:#666; --line:#ddd; --r:#c81e1e; --l:#1e46c8; --soft:#f6f6f4; --bad:#fde2e2; --ok:#e3f4e6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); }
+  header { display:flex; gap:16px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:15px; margin:0; font-weight:600; }
+  header .hint { color:var(--mute); }
+  header .spacer { flex:1; }
+  main { display:grid; grid-template-columns: 190px minmax(0,1fr); min-height: calc(100vh - 45px); }
+  aside { border-right:1px solid var(--line); padding:12px; background:var(--soft); }
+  aside ol { list-style:none; padding:0; margin:0 0 12px; }
+  aside li button { width:100%; text-align:left; margin:0 0 4px; display:flex; justify-content:space-between; }
+  aside li button.on { background:#111; color:#fff; border-color:#111; }
+  aside .small { color:var(--mute); font-size:12px; }
+  section#work { padding:16px; min-width:0; }
+  #empty { border:2px dashed #bbb; border-radius:8px; padding:60px 20px; text-align:center; color:var(--mute); background:var(--soft); }
+  #report { max-width:100%; border:1px solid var(--line); display:block; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+  table { border-collapse:collapse; font-variant-numeric:tabular-nums; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:0; text-align:center; min-width:58px; }
+  th { background:var(--soft); font-weight:600; padding:4px 6px; font-size:12px; }
+  td input { width:58px; border:0; padding:6px 2px 0; text-align:center; font:inherit; background:transparent; }
+  td .found { display:block; font-size:11px; color:var(--mute); padding:0 2px 3px; min-height:16px; }
+  td.bad { background:var(--bad); } td.bad .found { color:#a00; font-weight:600; }
+  td.edited input { font-weight:700; }
+  .rowR th:first-child { color:var(--r); } .rowL th:first-child { color:var(--l); }
+  button { font:inherit; padding:6px 12px; border:1px solid #bbb; background:#fff; border-radius:6px; cursor:pointer; }
+  button.primary { background:#111; color:#fff; border-color:#111; }
+  label.inline { display:inline-flex; gap:6px; align-items:center; }
+  label.inline input[type=number], label.inline select { font:inherit; width:80px; }
+  #score { font-weight:600; }
+  .legend { color:var(--mute); font-size:12px; }
+  textarea { width:100%; height:180px; font:12px ui-monospace, monospace; }
+  .warn { color:#a15c00; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Audiogram Reader · test page</h1>
+  <span class="hint">Paste a screenshot (Ctrl+V). Nothing leaves this computer.</span>
+  <span class="spacer"></span>
+  <span id="ver"></span>
+</header>
+<main>
+  <aside>
+    <ol id="cases"></ol>
+    <div class="row"><button id="open">Open images or cases…</button></div>
+    <input type="file" id="file" accept="image/*,.json" multiple hidden>
+    <p class="small">Paste or drop images here. To re-check saved cases, open or drop their <b>.png</b> and
+      <b>.expected.json</b> files together.</p>
+    <hr>
+    <div class="row"><button class="primary" id="share">Copy for Claude</button></div>
+    <p class="small" id="shareNote">Copies the checked cases: values, errors and measurements. No images, no file names.</p>
+    <div class="row"><button id="saveAll">Download checked cases</button></div>
+    <p class="small">Graph area only (no header), plus the checked values. Keep them private.</p>
+  </aside>
+  <section id="work">
+    <div id="empty">Paste an audiogram screenshot (Ctrl+V), or drop image files here.</div>
+    <div id="caseView" hidden>
+      <div class="row">
+        <span id="score"></span>
+        <span class="spacer" style="flex:1"></span>
+        <label class="inline"><input type="checkbox" id="checked"> I've checked every value in the table</label>
+        <button id="remove">Remove case</button>
+      </div>
+      <table id="tbl"></table>
+      <div class="legend">The table holds the correct values: fix any cell the reader got wrong. Type a number; add
+        <b>m</b> for masked (45m); clear a cell if there is no value. Grey under each cell = what the reader found;
+        red = the reader disagrees with you.</div>
+      <div class="row">
+        <label class="inline">Top dB <input id="dbTop" type="number" step="5"></label>
+        <label class="inline">First freq <select id="freqStart"><option value="">auto</option><option>125</option><option>250</option></select></label>
+        <label class="inline">Ink <select id="mode"><option value="auto">auto</option><option value="color">red/blue</option><option value="mono">one color</option></select></label>
+        <span class="legend">Reader settings for this image; changes re-run the reader.</span>
+      </div>
+      <p class="warn" id="warnings"></p>
+      <img id="report" alt="Expected (left) and what the reader found (right); mistakes circled in orange">
+    </div>
+    <div id="shareBox" hidden>
+      <h3>Copied. Paste this to Claude</h3>
+      <textarea id="shareText" readonly></textarea>
+    </div>
+  </section>
+</main>
+
+<!-- @@CORE@@ -->
+<script>
+// @@SYNTH@@
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const FREQS = [125, 250, 500, 750, 1000, 1500, 2000, 3000, 4000, 6000, 8000];
+  const BASE = [250, 500, 1000, 2000, 4000, 8000];
+  const ROWS = [['right', 'ac', 'R AC'], ['right', 'bc', 'R BC'], ['left', 'ac', 'L AC'], ['left', 'bc', 'L BC']];
+  const cases = []; // { n, dataUrl, expected:{right,left}, settings, checked, edited:Set, res }
+  let current = null, counter = 0;
+  $('ver').textContent = 'reader v' + AG.VERSION;
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const emptyVals = () => ({ right: { ac: {}, bc: {} }, left: { ac: {}, bc: {} } });
+  const fmt = (v) => (v ? `${v.db}${v.masked ? 'm' : ''}` : '');
+  function parseCell(t) {
+    t = t.trim(); if (!t) return null;
+    const m = t.match(/^(-?\d+)\s*(m)?$/i);
+    return m ? { db: +m[1], masked: !!m[2] } : undefined;
+  }
+
+  // ---------- Adding cases ----------
+  function readAsDataUrl(file) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(file); }); }
+  function readAsText(file) { return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsText(file); }); }
+  async function imageData(dataUrl) {
+    const im = new Image(); im.src = dataUrl; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0);
+    return { canvas: c, img: x.getImageData(0, 0, c.width, c.height) };
+  }
+
+  async function addImage(dataUrl, saved) {
+    const settings = saved && saved.settings ? saved.settings : { dbTop: -10, mode: 'auto' };
+    let expected;
+    if (saved) expected = { right: saved.right, left: saved.left };
+    else { // start from what the reader says; the user corrects it
+      const { img } = await imageData(dataUrl);
+      const out = AG.extract(img, settings);
+      expected = clone(out.result);
+      for (const e of ['right', 'left']) for (const k of ['ac', 'bc']) for (const f in expected[e][k]) expected[e][k][f] = { db: expected[e][k][f].db, masked: !!expected[e][k][f].masked };
+    }
+    const c = { n: ++counter, dataUrl, expected, settings, checked: !!saved, edited: new Set(), res: null };
+    cases.push(c);
+    await score(c);
+    select(c);
+  }
+
+  async function addFiles(files) {
+    files = [...files];
+    const base = (f) => f.name.replace(/\.expected\.json$/i, '').replace(/\.[^.]+$/, '');
+    const jsons = new Map();
+    for (const f of files) if (/\.json$/i.test(f.name)) { try { jsons.set(base(f), JSON.parse(await readAsText(f))); } catch (e) { alert('Could not read a .json file.'); } }
+    for (const f of files) if (f.type.startsWith('image/')) await addImage(await readAsDataUrl(f), jsons.get(base(f)) || null);
+  }
+
+  // ---------- Scoring ----------
+  async function score(c) {
+    c.res = await T.runImage(c.dataUrl, { ...c.expected, settings: c.settings });
+    renderList();
+  }
+
+  // ---------- Views ----------
+  function renderList() {
+    $('cases').innerHTML = '';
+    for (const c of cases) {
+      const s = c.res ? c.res.summary : null;
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.className = c === current ? 'on' : '';
+      b.innerHTML = `<span>${c.checked ? '✓ ' : ''}Case ${c.n}</span><span>${s ? `${s.ok}/${s.expected}` : ''}</span>`;
+      b.onclick = () => select(c);
+      li.appendChild(b); $('cases').appendChild(li);
+    }
+    const n = cases.filter((c) => c.checked).length;
+    $('share').textContent = `Copy for Claude (${n} checked)`;
+    $('saveAll').textContent = `Download checked cases (${n})`;
+  }
+
+  function select(c) {
+    current = c;
+    $('empty').hidden = !!c; $('caseView').hidden = !c; $('shareBox').hidden = true;
+    renderList();
+    if (!c) return;
+    $('checked').checked = c.checked;
+    $('dbTop').value = c.settings.dbTop ?? -10;
+    $('freqStart').value = c.settings.freqStart || '';
+    $('mode').value = c.settings.mode || 'auto';
+    renderCase();
+  }
+
+  function renderCase() {
+    const c = current, res = c.res, s = res.summary;
+    $('score').textContent = `Case ${c.n}: reader got ${s.ok} of ${s.expected} right` + (s.extra ? `, plus ${s.extra} value(s) that shouldn't be there` : '') + (res.ok ? '' : ' · grid not found');
+    $('warnings').textContent = res.warnings.length ? 'Reader warnings: ' + res.warnings.join('; ') : '';
+    $('report').src = res.png;
+    const found = res.found;
+    const used = new Set(BASE);
+    for (const src of [c.expected, found]) for (const [e, k] of ROWS) Object.keys(src[e][k]).forEach((f) => used.add(+f));
+    const freqs = FREQS.filter((f) => used.has(f));
+    let h = '<tr><th></th>' + freqs.map((f) => `<th>${f >= 1000 ? f / 1000 + 'k' : f}</th>`).join('') + '</tr>';
+    for (const [e, k, label] of ROWS) {
+      h += `<tr class="${e === 'right' ? 'rowR' : 'rowL'}"><th>${label}</th>`;
+      for (const f of freqs) {
+        const exp = c.expected[e][k][f], got = found[e][k][f], key = `${e}|${k}|${f}`;
+        const same = fmt(exp) === fmt(got);
+        h += `<td class="${same ? '' : 'bad'} ${c.edited.has(key) ? 'edited' : ''}"><input data-key="${key}" value="${fmt(exp)}"><span class="found">${same ? fmt(got) : 'reader: ' + (fmt(got) || '–')}</span></td>`;
+      }
+      h += '</tr>';
+    }
+    $('tbl').innerHTML = h;
+    $('tbl').querySelectorAll('input').forEach((inp) => inp.addEventListener('change', async () => {
+      const [e, k, f] = inp.dataset.key.split('|'), v = parseCell(inp.value);
+      if (v === undefined) { inp.style.color = '#c00'; return; }
+      if (v) c.expected[e][k][f] = v; else delete c.expected[e][k][f];
+      c.edited.add(inp.dataset.key);
+      await score(c); renderCase();
+    }));
+  }
+
+  // ---------- Sharing (no pixels, no file names) ----------
+  function valuesTable(vals) {
+    const used = new Set();
+    for (const [e, k] of ROWS) Object.keys(vals[e][k]).forEach((f) => used.add(+f));
+    const freqs = FREQS.filter((f) => used.has(f));
+    return ['| | ' + freqs.join(' | ') + ' |', '|---|' + freqs.map(() => '---|').join('')]
+      .concat(ROWS.map(([e, k, label]) => `| ${label} | ` + freqs.map((f) => fmt(vals[e][k][f]) || '–').join(' | ') + ' |')).join('\n');
+  }
+  function shareText() {
+    const list = cases.filter((c) => c.checked);
+    const md = [
+      '# Audiogram Reader: checked real cases (from tests.html)', '',
+      'No images and no file names. Contains threshold values only.',
+      `Reader v${AG.VERSION} · ${list.length} case(s)`, '',
+    ];
+    for (const c of list) {
+      const s = c.res.summary;
+      md.push(`## Case ${c.n}: ${s.ok}/${s.expected} correct, ${s.extra} extra`, '');
+      md.push(`Settings: \`${JSON.stringify(c.settings)}\``, '');
+      md.push('Correct values (checked by the user):', '', valuesTable(c.expected), '');
+      md.push('Expected as JSON (for a look-alike test case):', '', '```json', JSON.stringify({ right: c.expected.right, left: c.expected.left }), '```', '');
+      md.push(c.res.errors.length ? 'Reader errors:' : 'Reader errors: none', '', ...c.res.errors.map((e) => `- ${e}`), '');
+      if (c.res.warnings.length) md.push('Reader warnings: ' + c.res.warnings.join('; '), '');
+      md.push('Style summary (`synthStyle` draws a look-alike):', '', '```json', JSON.stringify(c.res.style, null, 1), '```', '');
+      md.push('<details><summary>Reader diagnostics</summary>', '', '```json', JSON.stringify(c.res.diag, null, 1), '```', '', '</details>', '');
+    }
+    return md.join('\n');
+  }
+
+  // ---------- Downloading cases: graph area only ----------
+  function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+  async function saveCase(c, stamp) {
+    const { canvas } = await imageData(c.dataUrl);
+    const p = c.res.ok && c.res.diag.grid.plot, pad = 40;
+    if (!p) { alert(`Case ${c.n}: the grid was not found, so the graph area can't be cut out. Not saved.`); return; }
+    const x0 = Math.max(0, p.x0 - pad), y0 = Math.max(0, p.y0 - pad), x1 = Math.min(canvas.width, p.x1 + pad), y1 = Math.min(canvas.height, p.y1 + pad);
+    const out = document.createElement('canvas'); out.width = x1 - x0; out.height = y1 - y0;
+    out.getContext('2d').drawImage(canvas, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+    const name = `case-${stamp}-${c.n}`;
+    const json = { right: c.expected.right, left: c.expected.left, settings: c.settings, source: { savedBy: 'tests.html', version: AG.VERSION, checked: true } };
+    await new Promise((ok) => out.toBlob((b) => { download(b, name + '.png'); ok(); }));
+    download(new Blob([JSON.stringify(json, null, 1)], { type: 'application/json' }), name + '.expected.json');
+  }
+
+  // ---------- Events ----------
+  document.addEventListener('paste', (e) => {
+    const items = [...((e.clipboardData || {}).items || [])].filter((i) => i.type.startsWith('image/'));
+    if (!items.length) return;
+    e.preventDefault();
+    addFiles(items.map((i) => i.getAsFile()));
+  });
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); });
+  $('open').onclick = () => $('file').click();
+  $('file').onchange = () => { addFiles($('file').files); $('file').value = ''; };
+  $('checked').onchange = () => { current.checked = $('checked').checked; renderList(); };
+  $('remove').onclick = () => { cases.splice(cases.indexOf(current), 1); select(cases[cases.length - 1] || null); };
+  const rerun = async () => {
+    const s = { dbTop: +$('dbTop').value, mode: $('mode').value };
+    if ($('freqStart').value) s.freqStart = +$('freqStart').value;
+    current.settings = s; await score(current); renderCase();
+  };
+  $('dbTop').onchange = rerun; $('freqStart').onchange = rerun; $('mode').onchange = rerun;
+  $('share').onclick = async () => {
+    if (!cases.some((c) => c.checked)) { alert('Tick "I\'ve checked every value in the table" on at least one case first.'); return; }
+    const text = shareText();
+    $('shareText').value = text; $('shareBox').hidden = false;
+    try { await navigator.clipboard.writeText(text); } catch (e) { $('shareText').select(); document.execCommand('copy'); }
+    $('shareText').scrollIntoView({ behavior: 'smooth' });
+  };
+  $('saveAll').onclick = async () => {
+    const list = cases.filter((c) => c.checked);
+    if (!list.length) { alert('Tick "I\'ve checked every value in the table" on at least one case first.'); return; }
+    const stamp = new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
+    for (const c of list) await saveCase(c, stamp);
+  };
+  window.TP = { cases, addFiles }; // for automated tests of this page
+})();
+</script>
+</body>
+</html>
