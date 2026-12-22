@@ -57,33 +57,48 @@ export function hzToIndex(hz) {
 // such toward its neighbours), however low the level it was marked at.
 const NR_THRESHOLD = 120;
 
-// AC thresholds for one ear, with no responses counted as inaudible.
+// Slots of the primary (octave) frequencies, 250 to 8000 Hz. As with the
+// threshold line, two results join up only when no primary frequency between
+// them is missing. Inter-octaves are optional: an untested one is bridged, a
+// tested one bends the line. 125 Hz is optional too, since only the single
+// 200 Hz dot lies below 250 Hz.
+const PRIMARY = [1, 3, 5, 7, 9, 11];
+
+// Tested AC results for one ear, with no responses counted as inaudible.
+// Inter-octaves that were only drawn between their neighbours are left out.
 function acThresholds(ear) {
   // Speech sits below 8000 Hz, so the extended high frequencies are left out
   const thresh = audiogramData[`thresh_AC_${ear}`].slice(0, AXIS_HZ.length);
   const nr = audiogramData[`thresh_NR_${ear}`];
-  return thresh.map((value, i) => (value ?? (nr[i] != null ? NR_THRESHOLD : null)));
+  const tested = audiogramData[`interOctTested_AC_${ear}`];
+  return thresh.map((value, i) => {
+    if (nr[i] != null) return NR_THRESHOLD;
+    return tested[i] === 0 ? null : value ?? null;
+  });
 }
 
-// Threshold at a fractional x index, interpolated between the nearest
-// measured points and held flat past the first and last. null if no data.
+// Threshold at a fractional x index, interpolated between the tested points
+// on either side. null (unknown) where the points don't join up, or past the
+// last one: hearing there can't be assumed from the rest of the audiogram.
 function thresholdAt(thresholds, x) {
   let below = null;
   let above = null;
   thresholds.forEach((value, i) => {
     if (value === null) return;
-    if (i <= x && (below === null || i > below)) below = i;
-    if (i >= x && (above === null || i < above)) above = i;
+    if (i <= x) below = i;
+    if (i >= x && above === null) above = i;
   });
-  if (below === null && above === null) return null;
-  if (below === null) return thresholds[above];
-  if (above === null || above === below) return thresholds[below];
+  // Below 250 Hz, 125 Hz is optional: hold the 250 Hz threshold flat
+  if (below === null && above === PRIMARY[0]) return thresholds[above];
+  if (below === null || above === null) return null;
+  if (above === below) return thresholds[below];
+  if (PRIMARY.some((i) => i > below && i < above)) return null;
   const t = (x - below) / (above - below);
   return thresholds[below] + t * (thresholds[above] - thresholds[below]);
 }
 
-// For each dot: true if audible to the ear, false if not, null if the ear
-// has no thresholds yet.
+// For each dot: true if audible to the ear, false if not, null if the
+// thresholds around it don't say.
 export function dotAudibility(ear) {
   const thresholds = acThresholds(ear);
   return SPEECH_DOTS.map((dot) => {
@@ -92,10 +107,12 @@ export function dotAudibility(ear) {
   });
 }
 
-// Audible dot count (= AI %) for one ear, or null with no thresholds
+// Audible dot count (= AI %) for one ear. The AI is a share of all 100 dots,
+// so it is null until every dot is known, which takes a result (threshold or
+// no response) at each primary frequency.
 export function countAudibleDots(ear) {
   const audible = dotAudibility(ear);
-  if (audible.every((a) => a === null)) return null;
+  if (audible.some((a) => a === null)) return null;
   return audible.filter(Boolean).length;
 }
 
@@ -107,6 +124,7 @@ const STYLE = {
   inaudible: { fill: "rgba(255, 255, 255, 0.9)", stroke: "rgba(110, 110, 110, 0.75)" },
 };
 
+// With both ears, a dot known for only one ear is styled by that ear
 function dotStyle(ears, audibility, i) {
   const heard = ears.map((ear) => audibility[ear][i]);
   if (heard.every((h) => h === null)) return STYLE.neutral;
@@ -120,9 +138,10 @@ function dotStyle(ears, audibility, i) {
 
 // Chart plugin. Set plugins.speechDots to { ears: ["R"] } (or both ears for
 // the overlay), or false to turn it off. Dots are drawn under the symbols;
-// audible dots are solid, inaudible ones hollow. With both ears, a dot heard
+// audible dots are solid, inaudible ones hollow, and dots in a range without
+// enough thresholds stay plain gray. With both ears, a dot heard
 // by only one ear takes that ear's color. The audible count (the AI) shows
-// in the chart's top right corner.
+// in the chart's top right corner once every primary frequency is tested.
 export const SpeechDotsPlugin = {
   id: "speechDots",
   beforeDatasetsDraw(chart, args, options) {
